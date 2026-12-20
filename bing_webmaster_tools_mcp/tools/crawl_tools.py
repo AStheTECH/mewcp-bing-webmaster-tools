@@ -103,8 +103,8 @@ def register_crawl_tools(mcp: FastMCP) -> None:
     @mcp.tool(
         name="get_crawl_settings",
         description=(
-            "Gets a site's crawl settings. Returns AjaxEnabled and CrawlRate, an array of 24 "
-            "integers whose positions and values Bing does not document."
+            "Gets a site's crawl settings. Returns CrawlBoostAvailable, CrawlBoostEnabled and CrawlRate, "
+            "an array of 24 integers whose positions and values Bing does not document."
         ),
         annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True),
     )

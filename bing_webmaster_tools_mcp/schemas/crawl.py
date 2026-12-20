@@ -57,7 +57,8 @@ class CrawlSettingsData(BaseModel):
     """CrawlSettings object. Field names are Bing's PascalCase, verbatim."""
     model_config = ConfigDict(extra="allow")
 
-    AjaxEnabled: bool | None = None
+    CrawlBoostAvailable: bool | None = None   # live response; not in Microsoft's sample
+    CrawlBoostEnabled: bool | None = None     # live response; not in Microsoft's sample
     CrawlRate: list[int] | None = None   # 24 integers; meaning of positions/values not documented
 
 

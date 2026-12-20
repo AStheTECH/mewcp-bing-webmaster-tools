@@ -36,7 +36,7 @@ def register_keywords_tools(mcp: FastMCP) -> None:
         description=(
             "Gets Bing impressions for one keyword in a country and language over a date range. "
             "Returns the keyword's Query, Impressions and BroadImpressions; it is not tied to any "
-            "site, and Microsoft does not document the country, language or date formats."
+            "site. Use a country code like `us`, a language like `en-US` and dates as YYYY-MM-DD."
         ),
         annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True),
     )
@@ -114,7 +114,7 @@ def register_keywords_tools(mcp: FastMCP) -> None:
         description=(
             "Gets keywords related to a keyword in a country and language over a date range. "
             "Returns one entry per related keyword with Query, Impressions and BroadImpressions; "
-            "it is not tied to any site, and Microsoft does not document the country, language or date formats."
+            "it is not tied to any site. Use a country code like `us`, a language like `en-US` and dates as YYYY-MM-DD."
         ),
         annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True),
     )

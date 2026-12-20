@@ -43,3 +43,13 @@ class ContentSubmissionQuotaData(BaseModel):
 
 class ContentSubmissionQuotaResult(ToolResult):
     data: ContentSubmissionQuotaData | None = None
+
+
+class SubmitContentData(BaseModel):
+    """Bing returns no payload (void); `data` stays None on success."""
+
+    model_config = ConfigDict(extra="allow")
+
+
+class SubmitContentResult(ToolResult):
+    data: SubmitContentData | None = None

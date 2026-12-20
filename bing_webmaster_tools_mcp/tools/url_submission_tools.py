@@ -1,4 +1,4 @@
-"""url_submission group: submit_url, submit_url_batch, get_url_submission_quota, get_content_submission_quota"""
+"""url_submission group: submit_url, submit_url_batch, get_url_submission_quota, get_content_submission_quota, submit_content"""
 
 import logging
 
@@ -11,6 +11,7 @@ from ..logging_utils import ToolLogger
 from ..schemas.url_submission import (
     ContentSubmissionQuotaData,
     ContentSubmissionQuotaResult,
+    SubmitContentResult,
     SubmitUrlBatchResult,
     SubmitUrlResult,
     UrlSubmissionQuotaData,
@@ -177,3 +178,77 @@ def register_url_submission_tools(mcp: FastMCP) -> None:
             return _upstream_err(ContentSubmissionQuotaResult, tlog, status, data, retry_after)
         except Exception as exc:
             return _handle_request_exc(ContentSubmissionQuotaResult, tlog, exc)
+
+    @mcp.tool(
+        name="submit_content",
+        description=(
+            "Submits a URL's full HTTP response (status line, headers and body, base64-encoded) "
+            "plus optional structured data to Bing for indexing, up to 10 MB of uncompressed content "
+            "per request, and returns no data on success. Submissions are limited by the site's "
+            "content submission quota; call `get_content_submission_quota` first to see how many "
+            "can be submitted."
+        ),
+        annotations=ToolAnnotations(
+            readOnlyHint=False, destructiveHint=False, openWorldHint=True
+        ),
+    )
+    def submit_content(
+        site_url: str = Field(
+            description="URL of the verified site in Bing Webmaster Tools, e.g. 'http://example.com'."
+        ),
+        url: str = Field(
+            description="Full URL whose content is submitted, e.g. 'http://example.com/url1.html'."
+        ),
+        http_message: str = Field(
+            description=(
+                "Base64-encoded HTTP response as bingbot would receive it for this URL: the status "
+                "line (e.g. 'HTTP/1.1 200 OK'), the headers, an empty line, then the optional body. "
+                "The status line and every header must end with CRLF ('\\r\\n'), and the empty line "
+                "must be only CRLF with no other whitespace."
+            )
+        ),
+        structured_data: str = Field(
+            default="",
+            description=(
+                "Base64-encoded structured data (typically JSON-LD), mainly for non-HTML content "
+                "such as images or PDF files. Optional, default empty (no structured data)."
+            ),
+        ),
+        dynamic_serving: int = Field(
+            default=0,
+            description=(
+                "Device type the content is served for: 0 = none, 1 = PC/laptop, 2 = mobile, "
+                "3 = AMP, 4 = tablet, 5 = non-visual browser. Use a value above 0 only if the site "
+                "dynamically serves different content based on the visitor's device. "
+                "Optional, default 0."
+            ),
+        ),
+    ) -> SubmitContentResult:
+        tlog = ToolLogger(logger, "submit_content")
+
+        if not site_url or not site_url.strip():
+            return _err(SubmitContentResult, tlog, "VALIDATION_ERROR", "site_url must not be empty", 400)
+        if not url or not url.strip():
+            return _err(SubmitContentResult, tlog, "VALIDATION_ERROR", "url must not be empty", 400)
+        if not http_message or not http_message.strip():
+            return _err(SubmitContentResult, tlog, "VALIDATION_ERROR", "http_message must not be empty", 400)
+        if dynamic_serving < 0 or dynamic_serving > 5:
+            return _err(SubmitContentResult, tlog, "VALIDATION_ERROR", "dynamic_serving must be 0–5", 400)
+
+        try:
+            data, status, retry_after = service.api_request(
+                "POST", "/SubmitContent",
+                body={
+                    "siteUrl": site_url,
+                    "url": url,
+                    "httpMessage": http_message,
+                    "structuredData": structured_data or "",
+                    "dynamicServing": dynamic_serving,
+                },
+            )
+            if 200 <= status < 300:
+                tlog.success()
+                return SubmitContentResult(success=True, statusCode=status)
+            return _upstream_err(SubmitContentResult, tlog, status, data, retry_after)
+        except Exception as exc:
+            return _handle_request_exc(SubmitContentResult, tlog, exc)

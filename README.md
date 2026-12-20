@@ -7,7 +7,7 @@ A Model Context Protocol (MCP) server that exposes Bing Webmaster Tools' API for
 
 The mewcp-bing-webmaster-tools MCP Server provides OAuth-based access to a user's Bing Webmaster Tools account:
 
-- Add, verify, list and remove sites, and review the users, roles and site moves recorded for each site
+- Add, verify, list and remove sites, and review the users and roles recorded for each site
 - Submit URLs (single or batch) and feeds/sitemaps to Bing, and check the URL and content submission quotas
 - Read daily traffic, query and page statistics, crawl statistics, crawl issues and settings, per-URL index and traffic details, and the pages under a URL
 - Look up keyword impressions, historical keyword statistics and related keywords
@@ -23,7 +23,7 @@ Perfect for:
 
 ## Tools
 
-38 tools, grouped below by area.
+37 tools, grouped below by area.
 
 ### Sites
 
@@ -140,34 +140,6 @@ Gets the users who have access to a site, returning users' email addresses and r
     Role: number | null;
     Site: string | null;
     VerificationSite: string | null;
-  }[];
-}
-```
-
-</details>
-
-
-<details>
-<summary><code>get_site_moves</code> — List site moves recorded for a site</summary>
-
-Gets the site moves recorded for a site. Returns one entry per move with SourceUrl, TargetUrl, MoveScope (Domain=0, Host=1, Directory=2), MoveType (Local=0, Global=1) and Date, a .NET JSON date string.
-
-**Inputs:**
-```
-- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. 'http://example.com'.
-```
-
-**Output `data` schema:**
-
-```typescript
-{
-  count: number;
-  moves: {
-    Date: string | null;
-    MoveScope: number | null;
-    MoveType: number | null;
-    SourceUrl: string | null;
-    TargetUrl: string | null;
   }[];
 }
 ```
@@ -531,7 +503,7 @@ Gets the crawl issues for a site. Returns URLs with their HTTP code, issue code 
 <details>
 <summary><code>get_crawl_settings</code> — Crawl settings for a site</summary>
 
-Gets a site's crawl settings. Returns AjaxEnabled and CrawlRate, an array of 24 integers whose positions and values Bing does not document.
+Gets a site's crawl settings. Returns CrawlBoostAvailable, CrawlBoostEnabled and CrawlRate, an array of 24 integers whose positions and values Bing does not document.
 
 **Inputs:**
 ```
@@ -542,7 +514,8 @@ Gets a site's crawl settings. Returns AjaxEnabled and CrawlRate, an array of 24 
 
 ```typescript
 {
-  AjaxEnabled: boolean | null;
+  CrawlBoostAvailable: boolean | null;
+  CrawlBoostEnabled: boolean | null;
   CrawlRate: number[] | null;
 }
 ```
@@ -832,15 +805,15 @@ Returns Bing click and impression totals for the pages and directories under a U
 <details>
 <summary><code>get_keyword</code> — Impressions for one keyword</summary>
 
-Gets Bing impressions for one keyword in a country and language over a date range. Returns the keyword's Query, Impressions and BroadImpressions; it is not tied to any site, and Microsoft does not document the country, language or date formats.
+Gets Bing impressions for one keyword in a country and language over a date range. Returns the keyword's Query, Impressions and BroadImpressions; it is not tied to any site. Use a country code like `us`, a language like `en-US` and dates as YYYY-MM-DD.
 
 **Inputs:**
 ```
 - `query` (string, required) — Keyword to look up, as plain text (e.g. `seo tools`).
-- `country` (string, required) — Country to get keyword data for. Microsoft does not document the format of this value; it is sent as-is.
-- `language` (string, required) — Language to get keyword data for. Microsoft does not document the format of this value; it is sent as-is.
-- `start_date` (string, required) — Start of the period. Microsoft does not document the date format this parameter accepts; it is sent as-is.
-- `end_date` (string, required) — End of the period. Microsoft does not document the date format this parameter accepts; it is sent as-is.
+- `country` (string, required) — Country to get keyword data for, as a lowercase country code, e.g. `us`.
+- `language` (string, required) — Language to get keyword data for, as a language-region code, e.g. `en-US`.
+- `start_date` (string, required) — Start of the period, as YYYY-MM-DD, e.g. `2026-11-01`.
+- `end_date` (string, required) — End of the period, as YYYY-MM-DD, e.g. `2026-11-30`.
 ```
 
 **Output `data` schema:**
@@ -859,13 +832,13 @@ Gets Bing impressions for one keyword in a country and language over a date rang
 <details>
 <summary><code>get_keyword_stats</code> — Historical statistics for one keyword</summary>
 
-Gets historical Bing statistics for one keyword in a country and language. Returns one entry per date with Query, Date (a .NET JSON date string), Impressions and BroadImpressions; it is not tied to any site.
+Gets historical Bing statistics for one keyword in a country and language. Returns one entry per week with Query, Date (a .NET JSON date string), Impressions and BroadImpressions; it is not tied to any site.
 
 **Inputs:**
 ```
 - `query` (string, required) — Keyword to look up, as plain text (e.g. `seo tools`).
-- `country` (string, required) — Country to get keyword data for. Microsoft does not document the format of this value; it is sent as-is.
-- `language` (string, required) — Language to get keyword data for. Microsoft does not document the format of this value; it is sent as-is.
+- `country` (string, required) — Country to get keyword data for, as a lowercase country code, e.g. `us`.
+- `language` (string, required) — Language to get keyword data for, as a language-region code, e.g. `en-US`.
 ```
 
 **Output `data` schema:**
@@ -888,15 +861,15 @@ Gets historical Bing statistics for one keyword in a country and language. Retur
 <details>
 <summary><code>get_related_keywords</code> — Keywords related to a keyword</summary>
 
-Gets keywords related to a keyword in a country and language over a date range. Returns one entry per related keyword with Query, Impressions and BroadImpressions; it is not tied to any site, and Microsoft does not document the country, language or date formats.
+Gets keywords related to a keyword in a country and language over a date range. Returns one entry per related keyword with Query, Impressions and BroadImpressions; it is not tied to any site. Use a country code like `us`, a language like `en-US` and dates as YYYY-MM-DD.
 
 **Inputs:**
 ```
 - `query` (string, required) — Keyword to find related keywords for, as plain text (e.g. `seo tools`).
-- `country` (string, required) — Country to get keyword data for. Microsoft does not document the format of this value; it is sent as-is.
-- `language` (string, required) — Language to get keyword data for. Microsoft does not document the format of this value; it is sent as-is.
-- `start_date` (string, required) — Start of the period. Microsoft does not document the date format this parameter accepts; it is sent as-is.
-- `end_date` (string, required) — End of the period. Microsoft does not document the date format this parameter accepts; it is sent as-is.
+- `country` (string, required) — Country to get keyword data for, as a lowercase country code, e.g. `us`.
+- `language` (string, required) — Language to get keyword data for, as a language-region code, e.g. `en-US`.
+- `start_date` (string, required) — Start of the period, as YYYY-MM-DD, e.g. `2026-11-01`.
+- `end_date` (string, required) — End of the period, as YYYY-MM-DD, e.g. `2026-11-30`.
 ```
 
 **Output `data` schema:**
@@ -1100,7 +1073,7 @@ Every tool returns the same top-level envelope. Only `data` varies per tool.
 - `url` / `url_list` — Full page URL(s) to submit for indexing or inspect. `submit_url_batch` accepts between 1 and 500 entries. `get_url_info`, `get_url_traffic_info` and `get_children_url_info` also accept a `domain:` prefix for domain-level results.
 - `feed_url` — Full URL of a feed or sitemap, e.g. `http://example.com/sitemap.xml`. For `remove_feed` and `get_feed_details`, use the `Url` value returned by `get_feeds`.
 - `page` — Zero-based result page for paged tools, default `0`. For `get_link_counts` and `get_url_links` (0–32767), request further pages while `page` is less than the `TotalPages` returned. `get_children_url_info` and `get_children_url_traffic_info` take 0–65535; for `get_children_url_info`, increase until an empty list is returned. In the traffic tools `get_page_query_stats` and `get_query_page_detail_stats`, `page` is instead a full page URL.
-- `query`, `country`, `language`, `start_date`, `end_date` — Inputs of the keyword tools. Microsoft does not document the format of `country`, `language` or the dates; they are sent as-is.
+- `query`, `country`, `language`, `start_date`, `end_date` — Inputs of the keyword tools. Use a lowercase country code (`us`), a language-region code (`en-US`) and dates as YYYY-MM-DD.
 
 </details>
 

@@ -4,14 +4,14 @@
     "name": "mewcp-bing-webmaster-tools",
     "package": "bing_webmaster_tools_mcp",
     "auth": "oauth",
-    "version": "v1.1.0",
+    "version": "v1.2.0",
     "api_base": "https://ssl.bing.com/webmaster/api.svc/json"
   },
   "tools": {
     "groups": {
       "crawl": {
         "file": "crawl_tools.py",
-        "doc_source": "get_crawl_stats.md,get_crawl_issues.md,get_crawl_settings.md,get_fetched_urls.md,get_fetched_url_details.md",
+        "doc_source": "get_crawl_stats.md,get_crawl_issues.md,get_crawl_settings.md,get_fetched_urls.md,get_fetched_url_details.md,fetch_url.md,save_crawl_settings.md",
         "register_fn": "register_crawl_tools",
         "tools": {
           "get_crawl_stats": {
@@ -229,6 +229,54 @@
             "schema": {
               "data": "FetchedUrlDetailsData",
               "result": "FetchedUrlDetailsResult"
+            }
+          },
+          "fetch_url": {
+            "endpoint": "POST /FetchUrl",
+            "description": "Asks Bing to fetch a single URL of the site and returns nothing; the fetched result is read with GetFetchedUrls / GetFetchedUrlDetails.",
+            "tier": "CREATE",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "url",
+                "type": "str",
+                "required": true,
+                "description": "URL to fetch."
+              }
+            ],
+            "response_fields": [],
+            "schema": {
+              "data": "FetchUrlData",
+              "result": "FetchUrlResult"
+            }
+          },
+          "save_crawl_settings": {
+            "endpoint": "POST /SaveCrawlSettings",
+            "description": "Saves the site's crawl settings (the 24-hour CrawlRate pattern and crawl boost flag) and returns nothing; read the current values first with GetCrawlSettings.",
+            "tier": "UPDATE",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "crawlSettings",
+                "type": "dict",
+                "required": true,
+                "description": "CrawlSettings object with fields `CrawlBoostAvailable` (bool), `CrawlBoostEnabled` (bool) and `CrawlRate` (array of 24 byte values; position/value meanings and valid ranges not documented), plus optional `__type` hint `CrawlSettings:#Microsoft.Bing.Webmaster.Api`. Whether a partial object leaves other fields unchanged is not stated \u2014 read with GetCrawlSettings and send the whole object back."
+              }
+            ],
+            "response_fields": [],
+            "schema": {
+              "data": "SaveCrawlSettingsData",
+              "result": "SaveCrawlSettingsResult"
             }
           }
         }
@@ -1080,7 +1128,7 @@
       },
       "url_submission": {
         "file": "url_submission_tools.py",
-        "doc_source": "submit_url.md,submit_url_batch.md,get_url_submission_quota.md,get_content_submission_quota.md",
+        "doc_source": "submit_url.md,submit_url_batch.md,get_url_submission_quota.md,get_content_submission_quota.md,submit_content.md",
         "register_fn": "register_url_submission_tools",
         "tools": {
           "submit_url": {
@@ -1183,6 +1231,48 @@
             "schema": {
               "data": "ContentSubmissionQuotaData",
               "result": "ContentSubmissionQuotaResult"
+            }
+          },
+          "submit_content": {
+            "endpoint": "POST /SubmitContent",
+            "description": "Submits a URL's full HTTP response (headers and body, base64) and optional structured data to Bing and returns nothing; limited by the content submission quota.",
+            "tier": "CREATE",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "url",
+                "type": "str",
+                "required": true,
+                "description": "URL to submit, e.g. `http://example.com/url1.html`."
+              },
+              {
+                "name": "httpMessage",
+                "type": "str",
+                "required": true,
+                "description": "Base64-encoded HTTP response as bingbot would receive it for this URL: the status line (e.g. `HTTP/1.1 200 OK`), the headers, an empty line, then the optional body. The status line and every header must end with CRLF (`\\r\\n`), and the empty line must be only CRLF with no other whitespace."
+              },
+              {
+                "name": "structuredData",
+                "type": "str",
+                "required": true,
+                "description": "Base64-encoded structured data (typically JSON-LD), mainly for non-HTML content such as images or PDF files; pass an empty string if there is none."
+              },
+              {
+                "name": "dynamicServing",
+                "type": "int",
+                "required": true,
+                "description": "Device type the content is served for: 0 = none, 1 = PC/laptop, 2 = mobile, 3 = AMP, 4 = tablet, 5 = non-visual browser. Use a value above 0 only if the site dynamically serves different content based on the visitor's device."
+              }
+            ],
+            "response_fields": [],
+            "schema": {
+              "data": "SubmitContentData",
+              "result": "SubmitContentResult"
             }
           }
         }
@@ -1486,7 +1576,7 @@
       },
       "site_settings": {
         "file": "site_settings_tools.py",
-        "doc_source": "get_query_parameters.md,get_country_region_settings.md",
+        "doc_source": "get_query_parameters.md,get_country_region_settings.md,add_query_parameter.md,remove_query_parameter.md,enable_disable_query_parameter.md,add_country_region_settings.md,remove_country_region_settings.md",
         "register_fn": "register_site_settings_tools",
         "tools": {
           "get_query_parameters": {
@@ -1557,6 +1647,132 @@
             "schema": {
               "data": "CountryRegionSettingsData",
               "result": "CountryRegionSettingsResult"
+            }
+          },
+          "add_query_parameter": {
+            "endpoint": "POST /AddQueryParameter",
+            "description": "Adds a URL normalization (query) parameter to the site and returns nothing.",
+            "tier": "CREATE",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "queryParameter",
+                "type": "str",
+                "required": true,
+                "description": "Query parameter name to add, e.g. `FROM`. May contain only unreserved letters and the colon symbol (:); a site can have only a limited number of URL normalization parameters."
+              }
+            ],
+            "response_fields": [],
+            "schema": {
+              "data": "AddQueryParameterData",
+              "result": "AddQueryParameterResult"
+            }
+          },
+          "remove_query_parameter": {
+            "endpoint": "POST /RemoveQueryParameter",
+            "description": "Removes a URL normalization (query) parameter from the site and returns nothing.",
+            "tier": "DELETE",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "queryParameter",
+                "type": "str",
+                "required": true,
+                "description": "Query parameter name to remove, e.g. `ref:link` (from get_query_parameters d[].Parameter)."
+              }
+            ],
+            "response_fields": [],
+            "schema": {
+              "data": "RemoveQueryParameterData",
+              "result": "RemoveQueryParameterResult"
+            }
+          },
+          "enable_disable_query_parameter": {
+            "endpoint": "POST /EnableDisableQueryParameter",
+            "description": "Enables or disables an existing URL normalization (query) parameter and returns nothing; read current state first with GetQueryParameters.",
+            "tier": "UPDATE",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "queryParameter",
+                "type": "str",
+                "required": true,
+                "description": "Query parameter name, e.g. `hello`. May contain only unreserved letters and the colon symbol (:); a site can have only a limited number of URL normalization parameters."
+              },
+              {
+                "name": "isEnabled",
+                "type": "bool",
+                "required": true,
+                "description": "`true` to enable, `false` to disable."
+              }
+            ],
+            "response_fields": [],
+            "schema": {
+              "data": "EnableDisableQueryParameterData",
+              "result": "EnableDisableQueryParameterResult"
+            }
+          },
+          "add_country_region_settings": {
+            "endpoint": "POST /AddCountryRegionSettings",
+            "description": "Adds a country/region targeting setting for a page, directory, domain or subdomain of the site and returns nothing.",
+            "tier": "CREATE",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "settings",
+                "type": "dict",
+                "required": true,
+                "description": "Country/region setting to add. CountryRegionSettings object with fields: `Date` (DateTime, not described by Microsoft), `TwoLetterIsoCountryCode` (String, not described by Microsoft), `Type` (CountryRegionSettingsType enum: `Page`=0, `Directory`=1, `Domain`=2, `Subdomain`=3), `Url` (String, not described by Microsoft). Its JSON shape (whether a `__type` hint is needed) and the input format of `Date` are not documented."
+              }
+            ],
+            "response_fields": [],
+            "schema": {
+              "data": "AddCountryRegionSettingsData",
+              "result": "AddCountryRegionSettingsResult"
+            }
+          },
+          "remove_country_region_settings": {
+            "endpoint": "POST /RemoveCountryRegionSettings",
+            "description": "Removes a country/region targeting setting from the site and returns nothing.",
+            "tier": "DELETE",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "settings",
+                "type": "dict",
+                "required": true,
+                "description": "Country/region setting to remove (as returned by get_country_region_settings). CountryRegionSettings object with fields: `Date` (DateTime, not described by Microsoft), `TwoLetterIsoCountryCode` (String, not described by Microsoft), `Type` (CountryRegionSettingsType enum: `Page`=0, `Directory`=1, `Domain`=2, `Subdomain`=3), `Url` (String, not described by Microsoft). Its JSON shape (whether a `__type` hint is needed) and the input format of `Date` are not documented. How Bing matches the entry to remove (all fields, or Url + Type only) is not stated."
+              }
+            ],
+            "response_fields": [],
+            "schema": {
+              "data": "RemoveCountryRegionSettingsData",
+              "result": "RemoveCountryRegionSettingsResult"
             }
           }
         }

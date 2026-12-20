@@ -90,33 +90,3 @@ class SiteRolesData(BaseModel):
 
 class SiteRolesResult(ToolResult):
     data: SiteRolesData | None = None
-
-
-# ── get_site_moves ──────────────────────────────────────────────────────────
-
-class SiteMoveEntry(BaseModel):
-    """One SiteMoveSettings entry. Field names are Bing's PascalCase, verbatim."""
-    model_config = ConfigDict(extra="allow")
-
-    Date: str | None = None          # .NET JSON date, e.g. "/Date(1316156400000-0700)/"
-    MoveScope: int | None = Field(
-        default=None,
-        description="SiteMoveSettings.Scope enum: Domain=0, Host=1, Directory=2.",
-    )
-    MoveType: int | None = Field(
-        default=None,
-        description="SiteMoveSettings.Type enum: Local=0, Global=1.",
-    )
-    SourceUrl: str | None = None
-    TargetUrl: str | None = None
-
-
-class SiteMovesData(BaseModel):
-    model_config = ConfigDict(extra="allow")
-
-    count: int
-    moves: list[SiteMoveEntry]
-
-
-class SiteMovesResult(ToolResult):
-    data: SiteMovesData | None = None

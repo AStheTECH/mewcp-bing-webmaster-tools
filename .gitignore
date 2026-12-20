@@ -11,3 +11,8 @@ env/
 /.python-version
 *.lock
 *_api_docs/
+
+# Build and gateway files (internal, not for this repo)
+/provider_template.json
+/build_state.json
+/violations.md

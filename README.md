@@ -624,6 +624,7 @@ Example: domain:bing.com
 - **Solution:**
   1. Verify your credential has the required permissions, and that the site is added and verified (`add_site`, then `verify_site`) before calling site-scoped tools
   2. Review the error message for specific details
+  3. Check the [Bing Webmaster API documentation](https://learn.microsoft.com/en-us/bingwebmaster/getting-started) for the method's requirements
 
 </details>
 
@@ -632,6 +633,9 @@ Example: domain:bing.com
 <details>
 <summary><strong>Resources</strong></summary>
 
+- **[Bing Webmaster API Documentation](https://learn.microsoft.com/en-us/bingwebmaster/)** — Official Bing Webmaster Tools API documentation
+- **[Using the Bing Webmaster API](https://learn.microsoft.com/en-us/bingwebmaster/getting-started)** — Protocols, request formats and error handling
+- **[Bing Webmaster OAuth 2.0](https://learn.microsoft.com/en-us/bingwebmaster/oauth2)** — OAuth 2.0 authorization, scopes and tokens
 - **[FastMCP Docs](https://gofastmcp.com/v2/getting-started/welcome)** — FastMCP specification
 - **[FastMCP Credentials](https://pypi.org/project/fastmcp-credentials/)** — FastMCP Credentials package for credential handling
 

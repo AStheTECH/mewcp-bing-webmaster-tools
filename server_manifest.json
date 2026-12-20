@@ -4,7 +4,7 @@
     "name": "mewcp-bing-webmaster-tools",
     "package": "bing_webmaster_tools_mcp",
     "auth": "oauth",
-    "version": "v1.2.0",
+    "version": "v1.3.0",
     "api_base": "https://ssl.bing.com/webmaster/api.svc/json"
   },
   "tools": {
@@ -1279,7 +1279,7 @@
       },
       "blocking": {
         "file": "blocking_tools.py",
-        "doc_source": "get_blocked_urls.md",
+        "doc_source": "get_blocked_urls.md,add_blocked_url.md,remove_blocked_url.md,add_page_preview_block.md,remove_page_preview_block.md,get_active_page_preview_blocks.md",
         "register_fn": "register_blocking_tools",
         "tools": {
           "get_blocked_urls": {
@@ -1319,6 +1319,159 @@
             "schema": {
               "data": "BlockedUrlsData",
               "result": "BlockedUrlsResult"
+            }
+          },
+          "add_blocked_url": {
+            "endpoint": "POST /AddBlockedUrl",
+            "description": "Blocks a page or directory of the site from Bing (cache only or full removal) and returns nothing.",
+            "tier": "CREATE",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "blockedUrl",
+                "type": "dict",
+                "required": true,
+                "description": "BlockedUrl to add. BlockedUrl object with fields: `__type` (String .NET type hint; both Microsoft samples send `BlockedUrl:#Microsoft.Bing.Webmaster.Api` first), `Url` (String, page or directory URL, e.g. `http://example.com/url1` or `http://example.com/directory1/`), `EntityType` (BlockedUrlEntityType int: `Page`=0, `Directory`=1), `RequestType` (BlockedUrlRequestType int: `CacheOnly`=0, `FullRemoval`=1; meanings not described by Microsoft), `Date` (DateTime, .NET JSON date; both samples send the \"never\" value `/Date(-62135568000000-0800)/`), `DaysToExpire` (Int32, listed on the class page; not sent in either sample; meaning not described)."
+              }
+            ],
+            "response_fields": [],
+            "schema": {
+              "data": "AddBlockedUrlData",
+              "result": "AddBlockedUrlResult"
+            }
+          },
+          "remove_blocked_url": {
+            "endpoint": "POST /RemoveBlockedUrl",
+            "description": "Unblocks a page or directory of the site that was blocked with AddBlockedUrl and returns nothing.",
+            "tier": "DELETE",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "blockedUrl",
+                "type": "dict",
+                "required": true,
+                "description": "BlockedUrl to remove (as returned by get_blocked_urls). BlockedUrl object with fields: `__type` (String .NET type hint; both Microsoft samples send `BlockedUrl:#Microsoft.Bing.Webmaster.Api` first), `Url` (String, page or directory URL, e.g. `http://example.com/url1` or `http://example.com/directory1/`), `EntityType` (BlockedUrlEntityType int: `Page`=0, `Directory`=1), `RequestType` (BlockedUrlRequestType int: `CacheOnly`=0, `FullRemoval`=1; meanings not described by Microsoft), `Date` (DateTime, .NET JSON date; both samples send the \"never\" value `/Date(-62135568000000-0800)/`), `DaysToExpire` (Int32, listed on the class page; not sent in either sample; meaning not described). How Bing matches the entry to remove (Url only, or Url + EntityType + RequestType) is not stated."
+              }
+            ],
+            "response_fields": [],
+            "schema": {
+              "data": "RemoveBlockedUrlData",
+              "result": "RemoveBlockedUrlResult"
+            }
+          },
+          "add_page_preview_block": {
+            "endpoint": "POST /AddPagePreviewBlock",
+            "description": "Blocks Bing from showing a page preview for a URL of the site, with a reason code, and returns nothing.",
+            "tier": "CREATE",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "url",
+                "type": "str",
+                "required": true,
+                "description": "Page URL whose preview to block."
+              },
+              {
+                "name": "reason",
+                "type": "int",
+                "required": true,
+                "description": "Reason code (BlockReason): `0` Unknown, `1` ContentNeedsToBeRemoved, `2` PoorQualityAndIncorrect. Only 0\u20132 are known values."
+              }
+            ],
+            "response_fields": [],
+            "schema": {
+              "data": "AddPagePreviewBlockData",
+              "result": "AddPagePreviewBlockResult"
+            }
+          },
+          "remove_page_preview_block": {
+            "endpoint": "POST /RemovePagePreviewBlock",
+            "description": "Removes a page preview block from a URL of the site and returns nothing.",
+            "tier": "DELETE",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "url",
+                "type": "str",
+                "required": true,
+                "description": "Page URL whose preview block to remove (from get_active_page_preview_blocks d[].Url)."
+              }
+            ],
+            "response_fields": [],
+            "schema": {
+              "data": "RemovePagePreviewBlockData",
+              "result": "RemovePagePreviewBlockResult"
+            }
+          },
+          "get_active_page_preview_blocks": {
+            "endpoint": "GET /GetActivePagePreviewBlocks",
+            "description": "Gets the site's active page preview blocks, returning Url, BlockReason, Reason, Action, RefreshReason, SubmitDate, SiteUrl and UserId per entry.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].Url",
+                "type": "str"
+              },
+              {
+                "name": "d[].SiteUrl",
+                "type": "str"
+              },
+              {
+                "name": "d[].BlockReason",
+                "type": "int"
+              },
+              {
+                "name": "d[].Reason",
+                "type": "str"
+              },
+              {
+                "name": "d[].Action",
+                "type": "int"
+              },
+              {
+                "name": "d[].RefreshReason",
+                "type": "int"
+              },
+              {
+                "name": "d[].SubmitDate",
+                "type": "str"
+              },
+              {
+                "name": "d[].UserId",
+                "type": "str"
+              }
+            ],
+            "schema": {
+              "data": "PagePreviewBlocksData",
+              "result": "PagePreviewBlocksResult"
             }
           }
         }

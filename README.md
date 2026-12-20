@@ -1,26 +1,29 @@
 **Manage your Bing Webmaster Tools sites, sitemaps, URL submissions and search traffic data from any MCP client.**
 
-A Model Context Protocol (MCP) server that exposes Bing Webmaster Tools' API for site management, URL and sitemap submission, crawl diagnostics and search performance reporting.
+A Model Context Protocol (MCP) server that exposes Bing Webmaster Tools' API for site management, URL and sitemap submission, crawl diagnostics, search performance and keyword reporting, and inbound link data.
 
 
 ## Overview
 
 The mewcp-bing-webmaster-tools MCP Server provides OAuth-based access to a user's Bing Webmaster Tools account:
 
-- Add, verify, list and remove sites in the account
-- Submit URLs (single or batch) and feeds/sitemaps to Bing, and check the URL submission quota
-- Read daily traffic, query and page statistics, crawl statistics and crawl issues, and per-URL index details
+- Add, verify, list and remove sites, and review the users, roles and site moves recorded for each site
+- Submit URLs (single or batch) and feeds/sitemaps to Bing, and check the URL and content submission quotas
+- Read daily traffic, query and page statistics, crawl statistics, crawl issues and settings, per-URL index and traffic details, and the pages under a URL
+- Look up keyword impressions, historical keyword statistics and related keywords
+- Read inbound link counts and links, blocked URLs, URL normalization parameters and country/region targeting settings
 
 Perfect for:
 
 - Getting new or updated pages indexed quickly by Bing
 - Monitoring search clicks, impressions and average positions by query and by page
-- Auditing crawl errors, index coverage and sitemap status for a site
+- Auditing crawl errors, index coverage, sitemap status and inbound links for a site
+- Researching keyword demand on Bing
 
 
 ## Tools
 
-18 tools, grouped below by area.
+38 tools, grouped below by area.
 
 ### Sites
 
@@ -111,6 +114,67 @@ null  // no payload on success
 </details>
 
 
+<details>
+<summary><code>get_site_roles</code> — List users and roles with access to a site</summary>
+
+Gets the users who have access to a site, returning users' email addresses and roles (Role: Administrator=0, ReadOnly=1, ReadWrite=2) plus delegation details (DelegatorEmail, DelegatedCode, DelegatedCodeOwnerEmail), Site, VerificationSite, Expired and Date, a .NET JSON date string.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. 'http://example.com'.
+- `include_all_subdomains` (boolean, required) — Required boolean (true/false): whether to also include roles on all of the site's subdomains.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  count: number;
+  roles: {
+    Date: string | null;
+    DelegatedCode: string | null;
+    DelegatedCodeOwnerEmail: string | null;
+    DelegatorEmail: string | null;
+    Email: string | null;
+    Expired: boolean | null;
+    Role: number | null;
+    Site: string | null;
+    VerificationSite: string | null;
+  }[];
+}
+```
+
+</details>
+
+
+<details>
+<summary><code>get_site_moves</code> — List site moves recorded for a site</summary>
+
+Gets the site moves recorded for a site. Returns one entry per move with SourceUrl, TargetUrl, MoveScope (Domain=0, Host=1, Directory=2), MoveType (Local=0, Global=1) and Date, a .NET JSON date string.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. 'http://example.com'.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  count: number;
+  moves: {
+    Date: string | null;
+    MoveScope: number | null;
+    MoveType: number | null;
+    SourceUrl: string | null;
+    TargetUrl: string | null;
+  }[];
+}
+```
+
+</details>
+
+
 ### URL Submission
 
 <details>
@@ -157,6 +221,28 @@ null  // no payload on success
 <summary><code>get_url_submission_quota</code> — Check the URL submission quota</summary>
 
 Returns the site's URL submission quota as DailyQuota and MonthlyQuota. Call it before `submit_url` or `submit_url_batch` to see how many URLs can be submitted.
+
+**Inputs:**
+```
+- `site_url` (string, required) — URL of the verified site in Bing Webmaster Tools, e.g. 'http://example.com'.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  DailyQuota: number | null;
+  MonthlyQuota: number | null;
+}
+```
+
+</details>
+
+
+<details>
+<summary><code>get_content_submission_quota</code> — Check the content submission quota</summary>
+
+Returns the site's remaining content submission quota as DailyQuota and MonthlyQuota. This quota covers content submission only and is separate from the URL submission quota returned by `get_url_submission_quota`.
 
 **Inputs:**
 ```
@@ -321,6 +407,62 @@ Gets traffic statistics for one page of a site, returning per-date clicks, impre
 </details>
 
 
+<details>
+<summary><code>get_query_traffic_stats</code> — Daily clicks and impressions for one top query</summary>
+
+Gets daily traffic statistics for one of a site's top search queries, returning a list of clicks and impressions by date. Updated daily; only top queries are stored, so use a Query value returned by get_query_stats as the query.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL exactly as registered in Bing Webmaster Tools, e.g. 'http://example.com'.
+- `query` (string, required) — Top search query to get daily statistics for, e.g. a Query value returned by get_query_stats.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  count: number;
+  stats: {
+    Clicks: number | null;
+    Date: string | null;
+    Impressions: number | null;
+  }[];
+}
+```
+
+</details>
+
+
+<details>
+<summary><code>get_query_page_detail_stats</code> — Traffic statistics for one query and page pair</summary>
+
+Gets traffic statistics for one search query and page pair on a site, returning per-date clicks, impressions and position. Updated weekly.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL exactly as registered in Bing Webmaster Tools, e.g. 'http://example.com'.
+- `query` (string, required) — Search query to get statistics for, e.g. a Query value returned by get_query_stats.
+- `page` (string, required) — Full page URL to get statistics for, e.g. 'http://example.com/url1.html'.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  count: number;
+  stats: {
+    Clicks: number | null;
+    Date: string | null;
+    Impressions: number | null;
+    Position: number | null;
+  }[];
+}
+```
+
+</details>
+
+
 ### Crawl
 
 <details>
@@ -386,31 +528,75 @@ Gets the crawl issues for a site. Returns URLs with their HTTP code, issue code 
 </details>
 
 
-### URL Info
-
 <details>
-<summary><code>get_url_info</code> — Bing index details for a page or domain</summary>
+<summary><code>get_crawl_settings</code> — Crawl settings for a site</summary>
 
-Returns Bing index details for a single page of a verified site: anchor count, discovery date, document size, HTTP status, whether it is a page, last crawled date, total child URL count, and URL. Prefix `url` with `domain:` (e.g. `domain:bing.com`) to get domain-level information instead.
+Gets a site's crawl settings. Returns AjaxEnabled and CrawlRate, an array of 24 integers whose positions and values Bing does not document.
 
 **Inputs:**
 ```
-- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`.
-- `url` (string, required) — The page URL to get index details for. Prefix with `domain:` (e.g. `domain:bing.com`) to get information for a whole domain.
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. 'http://example.com'.
 ```
 
 **Output `data` schema:**
 
 ```typescript
 {
-  AnchorCount: number | null;
-  DiscoveryDate: string | null;
-  DocumentSize: number | null;
-  HttpStatus: number | null;
-  IsPage: boolean | null;
-  LastCrawledDate: string | null;
-  TotalChildUrlCount: number | null;
+  AjaxEnabled: boolean | null;
+  CrawlRate: number[] | null;
+}
+```
+
+</details>
+
+
+<details>
+<summary><code>get_fetched_urls</code> — List URLs requested for fetching</summary>
+
+Lists the URLs of a site that the owner asked Bing to fetch with Bing's FetchUrl method. Returns each entry's Url, Date (a .NET JSON date), Fetched and Expired; Url is the url input for get_fetched_url_details.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. 'http://example.com'.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  count: number;
+  urls: {
+    Url: string | null;
+    Date: string | null;
+    Fetched: boolean | null;
+    Expired: boolean | null;
+  }[];
+}
+```
+
+</details>
+
+
+<details>
+<summary><code>get_fetched_url_details</code> — Fetch result for one requested URL</summary>
+
+Gets the result of Bing fetching one URL previously requested with Bing's FetchUrl method. Returns Url, Date (a .NET JSON date), Status, Headers and Document as strings; Bing does not document the format of Headers or Document.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. 'http://example.com'.
+- `url` (string, required) — Fetched URL, exactly as returned in get_fetched_urls `Url`, e.g. 'http://example.com/page'.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
   Url: string | null;
+  Date: string | null;
+  Status: string | null;
+  Headers: string | null;
+  Document: string | null;
 }
 ```
 
@@ -490,6 +676,388 @@ null  // no payload on success
 </details>
 
 
+<details>
+<summary><code>get_feed_details</code> — List child feeds of a sitemap index</summary>
+
+Lists the child feeds of a sitemap index submitted for a site; feed_url must be a sitemap index Url returned by get_feeds. Returns each child feed's Url, Type, Status, Compressed, FileSize, UrlCount, LastCrawled and Submitted; dates are .NET JSON dates.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`.
+- `feed_url` (string, required) — URL of a sitemap index, exactly as returned in get_feeds `Url`, e.g. `http://example.com/sitemap.xml`.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  count: number;
+  feeds: {
+    Compressed: boolean | null;
+    FileSize: number | null;
+    LastCrawled: string | null;
+    Status: string | null;
+    Submitted: string | null;
+    Type: string | null;
+    Url: string | null;
+    UrlCount: number | null;
+  }[];
+}
+```
+
+</details>
+
+
+### URL Info
+
+<details>
+<summary><code>get_url_info</code> — Bing index details for a page or domain</summary>
+
+Returns Bing index details for a single page of a verified site: anchor count, discovery date, document size, HTTP status, whether it is a page, last crawled date, total child URL count, and URL. Prefix `url` with `domain:` (e.g. `domain:bing.com`) to get domain-level information instead.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`.
+- `url` (string, required) — The page URL to get index details for. Prefix with `domain:` (e.g. `domain:bing.com`) to get information for a whole domain.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  AnchorCount: number | null;
+  DiscoveryDate: string | null;
+  DocumentSize: number | null;
+  HttpStatus: number | null;
+  IsPage: boolean | null;
+  LastCrawledDate: string | null;
+  TotalChildUrlCount: number | null;
+  Url: string | null;
+}
+```
+
+</details>
+
+
+<details>
+<summary><code>get_url_traffic_info</code> — Click and impression totals for a page or domain</summary>
+
+Returns Bing click and impression totals for a single page of a verified site, along with the URL and whether it is a page. Prefix `url` with `domain:` (e.g. `domain:bing.com`) to get domain-level totals instead.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`.
+- `url` (string, required) — The page URL to get traffic totals for. Prefix with `domain:` (e.g. `domain:bing.com`) to get information for a whole domain.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  Clicks: number | null;
+  Impressions: number | null;
+  IsPage: boolean | null;
+  Url: string | null;
+}
+```
+
+</details>
+
+
+<details>
+<summary><code>get_children_url_info</code> — Index details for pages under a URL</summary>
+
+Returns Bing index details (anchor count, discovery and last crawled dates, document size, HTTP status, child URL count) for the pages and directories under a URL of a verified site, one result page at a time. Read-only despite using POST; to get every child, call with page 0, 1, 2, ... until an empty list is returned.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`.
+- `url` (string, required) — The directory URL whose child pages and directories to list. Prefix with `domain:` (e.g. `domain:bing.com`) to get information for a whole domain.
+- `page` (integer, optional, default: 0) — Zero-based result page (0–65535). Defaults to 0; increase until an empty list is returned.
+- `filter_properties` (object, optional) — Optional FilterProperties object with integer keys `CrawlDateFilter`, `DiscoveredDateFilter`, `DocFlagsFilters` and `HttpCodeFilters`, e.g. `{"CrawlDateFilter": 1}`. Microsoft does not document what the values mean. Omit to send an empty FilterProperties object (no filtering).
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  count: number;
+  urls: {
+    AnchorCount: number | null;
+    DiscoveryDate: string | null;
+    DocumentSize: number | null;
+    HttpStatus: number | null;
+    IsPage: boolean | null;
+    LastCrawledDate: string | null;
+    TotalChildUrlCount: number | null;
+    Url: string | null;
+  }[];
+}
+```
+
+</details>
+
+
+<details>
+<summary><code>get_children_url_traffic_info</code> — Traffic totals for pages under a URL</summary>
+
+Returns Bing click and impression totals for the pages and directories under a URL of a verified site, with each child's URL and whether it is a page, one result page at a time.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`.
+- `url` (string, required) — The directory URL whose child pages and directories to get traffic totals for, e.g. `example.com`.
+- `page` (integer, optional, default: 0) — Zero-based result page (0–65535). Defaults to 0.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  count: number;
+  urls: {
+    Clicks: number | null;
+    Impressions: number | null;
+    IsPage: boolean | null;
+    Url: string | null;
+  }[];
+}
+```
+
+</details>
+
+
+### Keywords
+
+<details>
+<summary><code>get_keyword</code> — Impressions for one keyword</summary>
+
+Gets Bing impressions for one keyword in a country and language over a date range. Returns the keyword's Query, Impressions and BroadImpressions; it is not tied to any site, and Microsoft does not document the country, language or date formats.
+
+**Inputs:**
+```
+- `query` (string, required) — Keyword to look up, as plain text (e.g. `seo tools`).
+- `country` (string, required) — Country to get keyword data for. Microsoft does not document the format of this value; it is sent as-is.
+- `language` (string, required) — Language to get keyword data for. Microsoft does not document the format of this value; it is sent as-is.
+- `start_date` (string, required) — Start of the period. Microsoft does not document the date format this parameter accepts; it is sent as-is.
+- `end_date` (string, required) — End of the period. Microsoft does not document the date format this parameter accepts; it is sent as-is.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  Query: string | null;
+  Impressions: number | null;
+  BroadImpressions: number | null;
+}
+```
+
+</details>
+
+
+<details>
+<summary><code>get_keyword_stats</code> — Historical statistics for one keyword</summary>
+
+Gets historical Bing statistics for one keyword in a country and language. Returns one entry per date with Query, Date (a .NET JSON date string), Impressions and BroadImpressions; it is not tied to any site.
+
+**Inputs:**
+```
+- `query` (string, required) — Keyword to look up, as plain text (e.g. `seo tools`).
+- `country` (string, required) — Country to get keyword data for. Microsoft does not document the format of this value; it is sent as-is.
+- `language` (string, required) — Language to get keyword data for. Microsoft does not document the format of this value; it is sent as-is.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  count: number;
+  stats: {
+    Query: string | null;
+    Date: string | null;
+    Impressions: number | null;
+    BroadImpressions: number | null;
+  }[];
+}
+```
+
+</details>
+
+
+<details>
+<summary><code>get_related_keywords</code> — Keywords related to a keyword</summary>
+
+Gets keywords related to a keyword in a country and language over a date range. Returns one entry per related keyword with Query, Impressions and BroadImpressions; it is not tied to any site, and Microsoft does not document the country, language or date formats.
+
+**Inputs:**
+```
+- `query` (string, required) — Keyword to find related keywords for, as plain text (e.g. `seo tools`).
+- `country` (string, required) — Country to get keyword data for. Microsoft does not document the format of this value; it is sent as-is.
+- `language` (string, required) — Language to get keyword data for. Microsoft does not document the format of this value; it is sent as-is.
+- `start_date` (string, required) — Start of the period. Microsoft does not document the date format this parameter accepts; it is sent as-is.
+- `end_date` (string, required) — End of the period. Microsoft does not document the date format this parameter accepts; it is sent as-is.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  count: number;
+  keywords: {
+    Query: string | null;
+    Impressions: number | null;
+    BroadImpressions: number | null;
+  }[];
+}
+```
+
+</details>
+
+
+### Links
+
+<details>
+<summary><code>get_link_counts</code> — Site pages with inbound link counts</summary>
+
+Gets one page of the site's pages that have inbound links, returning each page Url with its inbound link Count plus TotalPages. Paging starts at page 0; request further pages while page is less than TotalPages.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`.
+- `page` (integer, optional, default: 0) — Optional zero-based result page (0–32767); defaults to 0. Request further pages while `page` is less than the TotalPages returned.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  count: number;
+  Links: {
+    Count: number | null;
+    Url: string | null;
+  }[];
+  TotalPages: number | null;
+}
+```
+
+</details>
+
+
+<details>
+<summary><code>get_url_links</code> — Inbound links to one URL</summary>
+
+Gets one page of the inbound links to a single URL of the site, returning each linking Url with its AnchorText plus TotalPages. Paging starts at page 0; request further pages while page is less than TotalPages.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`.
+- `link` (string, required) — Full URL of the site page to get inbound links for, e.g. a Url returned by get_link_counts.
+- `page` (integer, optional, default: 0) — Optional zero-based result page (0–32767); defaults to 0. Request further pages while `page` is less than the TotalPages returned.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  count: number;
+  Details: {
+    AnchorText: string | null;
+    Url: string | null;
+  }[];
+  TotalPages: number | null;
+}
+```
+
+</details>
+
+
+### Blocking
+
+<details>
+<summary><code>get_blocked_urls</code> — Pages and directories blocked from Bing results</summary>
+
+Gets the pages and directories blocked from Bing search results for a site. Returns one entry per block with Url, EntityType (0 = page, 1 = directory), RequestType (0 = cache only, 1 = full removal), DaysToExpire and Date (a .NET JSON date string).
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. 'http://example.com'.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  count: number;
+  blocked_urls: {
+    Url: string | null;
+    Date: string | null;
+    DaysToExpire: number | null;
+    EntityType: number | null;
+    RequestType: number | null;
+  }[];
+}
+```
+
+</details>
+
+
+### Site Settings
+
+<details>
+<summary><code>get_query_parameters</code> — URL normalization (query) parameters</summary>
+
+Gets the site's URL normalization (query) parameters. Returns one entry per parameter with Parameter, IsEnabled, Source (a numeric code Bing does not document) and Date, a .NET JSON date string.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. 'http://example.com'.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  count: number;
+  parameters: {
+    Date: string | null;
+    IsEnabled: boolean | null;
+    Parameter: string | null;
+    Source: number | null;
+  }[];
+}
+```
+
+</details>
+
+
+<details>
+<summary><code>get_country_region_settings</code> — Country/region targeting settings</summary>
+
+Gets the site's country/region targeting settings. Returns one entry per setting with Url, Type (Page=0, Directory=1, Domain=2, Subdomain=3), TwoLetterIsoCountryCode and Date, a .NET JSON date string.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. 'http://example.com'.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  count: number;
+  settings: {
+    Date: string | null;
+    TwoLetterIsoCountryCode: string | null;
+    Type: number | null;
+    Url: string | null;
+  }[];
+}
+```
+
+</details>
+
+
 ## API Parameters Reference
 
 <details>
@@ -528,9 +1096,11 @@ Every tool returns the same top-level envelope. Only `data` varies per tool.
 <details>
 <summary><strong>Common Parameters</strong></summary>
 
-- `site_url` — URL of the site as registered in Bing Webmaster Tools, e.g. `http://example.com`. Taken by every tool except `get_user_sites`; use the `Url` value returned by `get_user_sites`.
-- `url` / `url_list` — Full page URL(s) to submit for indexing or inspect. `submit_url_batch` accepts between 1 and 500 entries.
-- `feed_url` — Full URL of a feed or sitemap, e.g. `http://example.com/sitemap.xml`. For `remove_feed`, use the `Url` value returned by `get_feeds`.
+- `site_url` — URL of the site as registered in Bing Webmaster Tools, e.g. `http://example.com`. Taken by every tool except `get_user_sites` and the keyword tools (`get_keyword`, `get_keyword_stats`, `get_related_keywords`); use the `Url` value returned by `get_user_sites`.
+- `url` / `url_list` — Full page URL(s) to submit for indexing or inspect. `submit_url_batch` accepts between 1 and 500 entries. `get_url_info`, `get_url_traffic_info` and `get_children_url_info` also accept a `domain:` prefix for domain-level results.
+- `feed_url` — Full URL of a feed or sitemap, e.g. `http://example.com/sitemap.xml`. For `remove_feed` and `get_feed_details`, use the `Url` value returned by `get_feeds`.
+- `page` — Zero-based result page for paged tools, default `0`. For `get_link_counts` and `get_url_links` (0–32767), request further pages while `page` is less than the `TotalPages` returned. `get_children_url_info` and `get_children_url_traffic_info` take 0–65535; for `get_children_url_info`, increase until an empty list is returned. In the traffic tools `get_page_query_stats` and `get_query_page_detail_stats`, `page` is instead a full page URL.
+- `query`, `country`, `language`, `start_date`, `end_date` — Inputs of the keyword tools. Microsoft does not document the format of `country`, `language` or the dates; they are sent as-is.
 
 </details>
 

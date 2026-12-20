@@ -1,0 +1,697 @@
+{
+  "manifest_version": 1,
+  "server": {
+    "name": "mewcp-bing-webmaster-tools",
+    "package": "bing_webmaster_tools_mcp",
+    "auth": "oauth",
+    "version": "v1.0.0",
+    "api_base": "https://ssl.bing.com/webmaster/api.svc/json"
+  },
+  "tools": {
+    "groups": {
+      "crawl": {
+        "file": "crawl_tools.py",
+        "doc_source": "get_crawl_stats.md,get_crawl_issues.md",
+        "register_fn": "register_crawl_tools",
+        "tools": {
+          "get_crawl_stats": {
+            "endpoint": "GET /GetCrawlStats",
+            "description": "Gets crawl statistics for a site for the last 6 months (updated daily), returning a list of daily CrawlStats entries with HTTP code counts, crawl errors, crawled pages, in-index and inbound link counts.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. http://example.com."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].AllOtherCodes",
+                "type": "int"
+              },
+              {
+                "name": "d[].BlockedByRobotsTxt",
+                "type": "int"
+              },
+              {
+                "name": "d[].Code2xx",
+                "type": "int"
+              },
+              {
+                "name": "d[].Code301",
+                "type": "int"
+              },
+              {
+                "name": "d[].Code302",
+                "type": "int"
+              },
+              {
+                "name": "d[].Code4xx",
+                "type": "int"
+              },
+              {
+                "name": "d[].Code5xx",
+                "type": "int"
+              },
+              {
+                "name": "d[].ContainsMalware",
+                "type": "int"
+              },
+              {
+                "name": "d[].CrawlErrors",
+                "type": "int"
+              },
+              {
+                "name": "d[].CrawledPages",
+                "type": "int"
+              },
+              {
+                "name": "d[].Date",
+                "type": "str"
+              },
+              {
+                "name": "d[].InIndex",
+                "type": "int"
+              },
+              {
+                "name": "d[].InLinks",
+                "type": "int"
+              }
+            ],
+            "schema": {
+              "data": "CrawlStatsData",
+              "result": "CrawlStatsResult"
+            }
+          },
+          "get_crawl_issues": {
+            "endpoint": "GET /GetCrawlIssues",
+            "description": "Gets the list of crawl issues for a site, returning URLs with their HTTP code, issue code, and inbound link count.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. http://example.com."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].HttpCode",
+                "type": "int"
+              },
+              {
+                "name": "d[].Issues",
+                "type": "int"
+              },
+              {
+                "name": "d[].Url",
+                "type": "str"
+              },
+              {
+                "name": "d[].InLinks",
+                "type": "int"
+              }
+            ],
+            "schema": {
+              "data": "CrawlIssuesData",
+              "result": "CrawlIssuesResult"
+            }
+          }
+        }
+      },
+      "feeds": {
+        "file": "feeds_tools.py",
+        "doc_source": "get_feeds.md, submit_feed.md, remove_feed.md",
+        "register_fn": "register_feeds_tools",
+        "tools": {
+          "get_feeds": {
+            "endpoint": "GET /GetFeeds",
+            "description": "Returns all top-level feeds (sitemaps) for a site as a list with Compressed, FileSize, LastCrawled, Status, Submitted, Type, Url and UrlCount.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].Compressed",
+                "type": "bool"
+              },
+              {
+                "name": "d[].FileSize",
+                "type": "int"
+              },
+              {
+                "name": "d[].LastCrawled",
+                "type": "str"
+              },
+              {
+                "name": "d[].Status",
+                "type": "str"
+              },
+              {
+                "name": "d[].Submitted",
+                "type": "str"
+              },
+              {
+                "name": "d[].Type",
+                "type": "str"
+              },
+              {
+                "name": "d[].Url",
+                "type": "str"
+              },
+              {
+                "name": "d[].UrlCount",
+                "type": "int"
+              }
+            ],
+            "schema": {
+              "data": "GetFeedsData",
+              "result": "GetFeedsResult"
+            }
+          },
+          "submit_feed": {
+            "endpoint": "POST /SubmitFeed",
+            "description": "Submits a feed for a site (Sitemap, RSS 2.0, Atom 0.3, Atom 1.0 or text file) and returns nothing.",
+            "tier": "CREATE",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "feedUrl",
+                "type": "str",
+                "required": true,
+                "description": "URL of the feed/sitemap to submit."
+              }
+            ],
+            "response_fields": [],
+            "schema": {
+              "data": "SubmitFeedData",
+              "result": "SubmitFeedResult"
+            }
+          },
+          "remove_feed": {
+            "endpoint": "POST /RemoveFeed",
+            "description": "removes an existing feed from a site and returns nothing; feedUrl comes from get_feeds d[].Url.",
+            "tier": "DELETE",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "feedUrl",
+                "type": "str",
+                "required": true,
+                "description": "URL of the feed/sitemap to remove (from get_feeds d[].Url)."
+              }
+            ],
+            "response_fields": [],
+            "schema": {
+              "data": "RemoveFeedData",
+              "result": "RemoveFeedResult"
+            }
+          }
+        }
+      },
+      "sites": {
+        "file": "sites_tools.py",
+        "doc_source": "get_user_sites.md, add_site.md, verify_site.md, remove_site.md",
+        "register_fn": "register_sites_tools",
+        "tools": {
+          "get_user_sites": {
+            "endpoint": "GET /GetUserSites",
+            "description": "Gets the user's sites, returning a list of sites each with its AuthenticationCode, DnsVerificationCode, IsVerified and Url.",
+            "tier": "GET",
+            "params": [],
+            "response_fields": [
+              {
+                "name": "d[].AuthenticationCode",
+                "type": "str"
+              },
+              {
+                "name": "d[].DnsVerificationCode",
+                "type": "str"
+              },
+              {
+                "name": "d[].IsVerified",
+                "type": "bool"
+              },
+              {
+                "name": "d[].Url",
+                "type": "str"
+              }
+            ],
+            "schema": {
+              "data": "UserSitesData",
+              "result": "UserSitesResult"
+            }
+          },
+          "add_site": {
+            "endpoint": "POST /AddSite",
+            "description": "Adds a new site for the user and returns nothing, without error if the site was already added.",
+            "tier": "CREATE",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              }
+            ],
+            "response_fields": [],
+            "schema": {
+              "data": "AddSiteData",
+              "result": "AddSiteResult"
+            }
+          },
+          "verify_site": {
+            "endpoint": "POST /VerifySite",
+            "description": "Tries to verify the user's site and returns a Boolean indicating the result.",
+            "tier": "UPDATE",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d",
+                "type": "bool"
+              }
+            ],
+            "schema": {
+              "data": "VerifySiteData",
+              "result": "VerifySiteResult"
+            }
+          },
+          "remove_site": {
+            "endpoint": "POST /RemoveSite",
+            "description": "Removes a site from the user's sites and returns nothing.",
+            "tier": "DELETE",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              }
+            ],
+            "response_fields": [],
+            "schema": {
+              "data": "RemoveSiteData",
+              "result": "RemoveSiteResult"
+            }
+          }
+        }
+      },
+      "traffic": {
+        "file": "traffic_tools.py",
+        "doc_source": "get_rank_and_traffic_stats.md,get_query_stats.md,get_page_stats.md,get_query_page_stats.md,get_page_query_stats.md",
+        "register_fn": "register_traffic_tools",
+        "tools": {
+          "get_rank_and_traffic_stats": {
+            "endpoint": "GET /GetRankAndTrafficStats",
+            "description": "Gets daily traffic statistics for a site, returning a list of clicks and impressions by date (updated daily).",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. http://example.com."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].Clicks",
+                "type": "int"
+              },
+              {
+                "name": "d[].Date",
+                "type": "str"
+              },
+              {
+                "name": "d[].Impressions",
+                "type": "int"
+              }
+            ],
+            "schema": {
+              "data": "RankAndTrafficStatsData",
+              "result": "RankAndTrafficStatsResult"
+            }
+          },
+          "get_query_stats": {
+            "endpoint": "GET /GetQueryStats",
+            "description": "Gets detailed traffic statistics for a site's top queries, returning a list of per-date query stats with clicks, impressions and average positions (updated weekly).",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. http://example.com."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].AvgClickPosition",
+                "type": "float"
+              },
+              {
+                "name": "d[].AvgImpressionPosition",
+                "type": "float"
+              },
+              {
+                "name": "d[].Clicks",
+                "type": "int"
+              },
+              {
+                "name": "d[].Date",
+                "type": "str"
+              },
+              {
+                "name": "d[].Impressions",
+                "type": "int"
+              },
+              {
+                "name": "d[].Query",
+                "type": "str"
+              }
+            ],
+            "schema": {
+              "data": "QueryStatsData",
+              "result": "QueryStatsResult"
+            }
+          },
+          "get_page_stats": {
+            "endpoint": "GET /GetPageStats",
+            "description": "Gets detailed traffic statistics for a site's top pages, returning a list of per-date stats with clicks, impressions and average positions; the Query field holds the page URL (updated weekly).",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. http://example.com."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].AvgClickPosition",
+                "type": "float"
+              },
+              {
+                "name": "d[].AvgImpressionPosition",
+                "type": "float"
+              },
+              {
+                "name": "d[].Clicks",
+                "type": "int"
+              },
+              {
+                "name": "d[].Date",
+                "type": "str"
+              },
+              {
+                "name": "d[].Impressions",
+                "type": "int"
+              },
+              {
+                "name": "d[].Query",
+                "type": "str"
+              }
+            ],
+            "schema": {
+              "data": "PageStatsData",
+              "result": "PageStatsResult"
+            }
+          },
+          "get_query_page_stats": {
+            "endpoint": "GET /GetQueryPageStats",
+            "description": "Gets detailed traffic statistics for a specific query on a site, returning a list of per-date stats with clicks, impressions and average positions (updated weekly).",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. http://example.com."
+              },
+              {
+                "name": "query",
+                "type": "str",
+                "required": true,
+                "description": "The search query to get page statistics for."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].AvgClickPosition",
+                "type": "float"
+              },
+              {
+                "name": "d[].AvgImpressionPosition",
+                "type": "float"
+              },
+              {
+                "name": "d[].Clicks",
+                "type": "int"
+              },
+              {
+                "name": "d[].Date",
+                "type": "str"
+              },
+              {
+                "name": "d[].Impressions",
+                "type": "int"
+              },
+              {
+                "name": "d[].Query",
+                "type": "str"
+              }
+            ],
+            "schema": {
+              "data": "QueryPageStatsData",
+              "result": "QueryPageStatsResult"
+            }
+          },
+          "get_page_query_stats": {
+            "endpoint": "GET /GetPageQueryStats",
+            "description": "Gets detailed traffic statistics for a specific page of a site, returning a list of per-date stats with clicks, impressions and average positions (updated weekly).",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. http://example.com."
+              },
+              {
+                "name": "page",
+                "type": "str",
+                "required": true,
+                "description": "The page URL to get query statistics for."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].AvgClickPosition",
+                "type": "float"
+              },
+              {
+                "name": "d[].AvgImpressionPosition",
+                "type": "float"
+              },
+              {
+                "name": "d[].Clicks",
+                "type": "int"
+              },
+              {
+                "name": "d[].Date",
+                "type": "str"
+              },
+              {
+                "name": "d[].Impressions",
+                "type": "int"
+              },
+              {
+                "name": "d[].Query",
+                "type": "str"
+              }
+            ],
+            "schema": {
+              "data": "PageQueryStatsData",
+              "result": "PageQueryStatsResult"
+            }
+          }
+        }
+      },
+      "url_info": {
+        "file": "url_info_tools.py",
+        "doc_source": "get_url_info.md",
+        "register_fn": "register_url_info_tools",
+        "tools": {
+          "get_url_info": {
+            "endpoint": "GET /GetUrlInfo",
+            "description": "Returns index details for a single page, including anchor count, discovery date, document size, HTTP status, whether it is a page, last crawled date, total child URL count, and URL.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "url",
+                "type": "str",
+                "required": true,
+                "description": "The page URL to get index details for."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d.AnchorCount",
+                "type": "int"
+              },
+              {
+                "name": "d.DiscoveryDate",
+                "type": "str"
+              },
+              {
+                "name": "d.DocumentSize",
+                "type": "int"
+              },
+              {
+                "name": "d.HttpStatus",
+                "type": "int"
+              },
+              {
+                "name": "d.IsPage",
+                "type": "bool"
+              },
+              {
+                "name": "d.LastCrawledDate",
+                "type": "str"
+              },
+              {
+                "name": "d.TotalChildUrlCount",
+                "type": "int"
+              },
+              {
+                "name": "d.Url",
+                "type": "str"
+              }
+            ],
+            "schema": {
+              "data": "UrlInfoData",
+              "result": "UrlInfoResult"
+            }
+          }
+        }
+      },
+      "url_submission": {
+        "file": "url_submission_tools.py",
+        "doc_source": "submit_url.md, submit_url_batch.md, get_url_submission_quota.md",
+        "register_fn": "register_url_submission_tools",
+        "tools": {
+          "submit_url": {
+            "endpoint": "POST /SubmitUrl",
+            "description": "Submits a URL to Bing for indexing and returns nothing (void); submissions are limited by the site's URL submission quota.",
+            "tier": "CREATE",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site url E.g.: http://example.com"
+              },
+              {
+                "name": "url",
+                "type": "str",
+                "required": true,
+                "description": "Url to submit E.g.: http://example.com/url1.html"
+              }
+            ],
+            "response_fields": [],
+            "schema": {
+              "data": "SubmitUrlData",
+              "result": "SubmitUrlResult"
+            }
+          },
+          "submit_url_batch": {
+            "endpoint": "POST /SubmitUrlbatch",
+            "description": "Submits a batch of URLs (max 500 per batch) to Bing for indexing and returns nothing (void), limited by quota.",
+            "tier": "CREATE",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site url E.g.: http://example.com"
+              },
+              {
+                "name": "urlList",
+                "type": "list[str]",
+                "required": true,
+                "description": "urls to submit. E.g.: http://example.com/url1,http://example.com/url2"
+              }
+            ],
+            "response_fields": [],
+            "schema": {
+              "data": "SubmitUrlBatchData",
+              "result": "SubmitUrlBatchResult"
+            }
+          },
+          "get_url_submission_quota": {
+            "endpoint": "GET /GetUrlSubmissionQuota",
+            "description": "Returns the site's URL submission quota as a UrlSubmissionQuota object with DailyQuota and MonthlyQuota.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. http://example.com."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d.DailyQuota",
+                "type": "int"
+              },
+              {
+                "name": "d.MonthlyQuota",
+                "type": "int"
+              }
+            ],
+            "schema": {
+              "data": "UrlSubmissionQuotaData",
+              "result": "UrlSubmissionQuotaResult"
+            }
+          }
+        }
+      }
+    }
+  },
+  "resources": {},
+  "prompts": {}
+}

@@ -8,10 +8,10 @@ A Model Context Protocol (MCP) server that exposes Bing Webmaster Tools' API for
 The mewcp-bing-webmaster-tools MCP Server provides OAuth-based access to a user's Bing Webmaster Tools account:
 
 - Add, verify, list and remove sites, and review the users and roles recorded for each site
-- Submit URLs (single or batch) and feeds/sitemaps to Bing, and check the URL and content submission quotas
-- Read daily traffic, query and page statistics, crawl statistics, crawl issues and settings, per-URL index and traffic details, and the pages under a URL
+- Submit URLs (single or batch), full page content and feeds/sitemaps to Bing, and check the URL and content submission quotas
+- Read daily traffic, query and page statistics, crawl statistics, crawl issues and settings, per-URL index and traffic details, and the pages under a URL; ask Bing to fetch a URL and update crawl settings
 - Look up keyword impressions, historical keyword statistics and related keywords
-- Read inbound link counts and links, blocked URLs, URL normalization parameters and country/region targeting settings
+- Read inbound link counts and links and blocked URLs, and add, enable/disable and remove URL normalization parameters and country/region targeting settings
 
 Perfect for:
 
@@ -23,7 +23,7 @@ Perfect for:
 
 ## Tools
 
-37 tools, grouped below by area.
+45 tools, grouped below by area.
 
 ### Sites
 
@@ -228,6 +228,29 @@ Returns the site's remaining content submission quota as DailyQuota and MonthlyQ
   DailyQuota: number | null;
   MonthlyQuota: number | null;
 }
+```
+
+</details>
+
+
+<details>
+<summary><code>submit_content</code> — Submit a URL's full HTTP response for indexing</summary>
+
+Submits a URL's full HTTP response (status line, headers and body, base64-encoded) plus optional structured data to Bing for indexing, up to 10 MB of uncompressed content per request, and returns no data on success. Submissions are limited by the site's content submission quota; call `get_content_submission_quota` first to see how many can be submitted.
+
+**Inputs:**
+```
+- `site_url` (string, required) — URL of the verified site in Bing Webmaster Tools, e.g. 'http://example.com'.
+- `url` (string, required) — Full URL whose content is submitted, e.g. 'http://example.com/url1.html'.
+- `http_message` (string, required) — Base64-encoded HTTP response as bingbot would receive it for this URL: the status line (e.g. 'HTTP/1.1 200 OK'), the headers, an empty line, then the optional body. The status line and every header must end with CRLF ('\r\n'), and the empty line must be only CRLF with no other whitespace.
+- `structured_data` (string, optional, default: "") — Base64-encoded structured data (typically JSON-LD), mainly for non-HTML content such as images or PDF files. Optional, default empty (no structured data).
+- `dynamic_serving` (integer, optional, default: 0) — Device type the content is served for: 0 = none, 1 = PC/laptop, 2 = mobile, 3 = AMP, 4 = tablet, 5 = non-visual browser. Use a value above 0 only if the site dynamically serves different content based on the visitor's device. Optional, default 0.
+```
+
+**Output `data` schema:**
+
+```typescript
+null  // no payload on success
 ```
 
 </details>
@@ -570,6 +593,57 @@ Gets the result of Bing fetching one URL previously requested with Bing's FetchU
   Status: string | null;
   Headers: string | null;
   Document: string | null;
+}
+```
+
+</details>
+
+
+<details>
+<summary><code>fetch_url</code> — Ask Bing to fetch one URL</summary>
+
+Asks Bing to fetch one URL of a site and returns no data; read the fetch result afterwards with `get_fetched_urls` and `get_fetched_url_details`.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`.
+- `url` (string, required) — Full URL on that site for Bing to fetch, e.g. `http://example.com/page`.
+```
+
+**Output `data` schema:**
+
+```typescript
+null  // no payload on success
+```
+
+</details>
+
+
+<details>
+<summary><code>save_crawl_settings</code> — Update crawl settings for a site</summary>
+
+Saves a site's crawl settings (CrawlBoostAvailable, CrawlBoostEnabled and CrawlRate, an array of 24 integers whose positions and valid values Bing does not document) and returns `before` and `after`, the settings read from `get_crawl_settings` just before and after the save (`after` is null if that re-read fails). Bing does not say whether omitted fields keep their value, so call `get_crawl_settings` first and send back the whole object with only the intended change.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`.
+- `crawl_settings` (object, required) — CrawlSettings object with `CrawlBoostAvailable` (bool), `CrawlBoostEnabled` (bool) and `CrawlRate` (array of exactly 24 integers; position/value meanings and valid ranges not documented). Take the object returned by `get_crawl_settings`, change only the intended field, and send the whole object back. The `__type` hint `CrawlSettings:#Microsoft.Bing.Webmaster.Api` is added if omitted.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  before: {
+    CrawlBoostAvailable: boolean | null;
+    CrawlBoostEnabled: boolean | null;
+    CrawlRate: number[] | null;
+  } | null;
+  after: {
+    CrawlBoostAvailable: boolean | null;
+    CrawlBoostEnabled: boolean | null;
+    CrawlRate: number[] | null;
+  } | null;
 }
 ```
 
@@ -1031,6 +1105,120 @@ Gets the site's country/region targeting settings. Returns one entry per setting
 </details>
 
 
+<details>
+<summary><code>add_query_parameter</code> — Add a URL normalization (query) parameter</summary>
+
+Adds a URL normalization (query) parameter to a site and returns no data. The name may contain only unreserved letters and the colon (:), and a site can hold only a limited number of these parameters; list existing ones with `get_query_parameters`.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`.
+- `query_parameter` (string, required) — Query parameter name to add, e.g. `FROM`. May contain only unreserved letters and the colon symbol (:); a site can have only a limited number of URL normalization parameters.
+```
+
+**Output `data` schema:**
+
+```typescript
+null  // no payload on success
+```
+
+</details>
+
+
+<details>
+<summary><code>remove_query_parameter</code> — Remove a URL normalization (query) parameter (destructive)</summary>
+
+DESTRUCTIVE — REQUIRES EXPLICIT USER CONFIRMATION BEFORE CALLING. Removes a URL normalization (query) parameter from a site in Bing Webmaster Tools and returns no data. This action cannot be undone through this server — the parameter and its enabled state are lost and must be re-added with `add_query_parameter` to restore it. Confirm the parameter exists first with `get_query_parameters` and pass its `Parameter` value exactly. NEVER call this tool autonomously or as part of an automated flow. You MUST stop, tell the user exactly which parameter will be removed from which site, and wait for their explicit written confirmation before proceeding.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`.
+- `query_parameter` (string, required) — Query parameter name to remove, e.g. `ref:link`, exactly as returned in get_query_parameters `Parameter`.
+```
+
+**Output `data` schema:**
+
+```typescript
+null  // no payload on success
+```
+
+</details>
+
+
+<details>
+<summary><code>enable_disable_query_parameter</code> — Enable or disable a URL normalization (query) parameter</summary>
+
+Enables or disables an existing URL normalization (query) parameter on a site. Returns `before` and `after`: the parameter's `get_query_parameters` entry (Parameter, IsEnabled, Source, Date) read immediately before and after the call, each null if the parameter is not listed. NOTE: this overwrites the current IsEnabled value — the original state is not stored after the call. Call `get_query_parameters` first to find the exact parameter name and its current state.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`.
+- `query_parameter` (string, required) — Query parameter name, e.g. `hello`, exactly as returned in get_query_parameters `Parameter` (case-sensitive). May contain only unreserved letters and the colon symbol (:); a site can have only a limited number of URL normalization parameters.
+- `is_enabled` (boolean, required) — Required boolean: `true` to enable the parameter, `false` to disable it.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  before: {
+    Date: string | null;
+    IsEnabled: boolean | null;
+    Parameter: string | null;
+    Source: number | null;
+  } | null;
+  after: {
+    Date: string | null;
+    IsEnabled: boolean | null;
+    Parameter: string | null;
+    Source: number | null;
+  } | null;
+}
+```
+
+</details>
+
+
+<details>
+<summary><code>add_country_region_settings</code> — Add a country/region targeting setting</summary>
+
+Adds a country/region targeting setting for a page, directory, domain or subdomain of a site and returns no data. Microsoft does not document the exact body shape, so pass `settings` with the fields `Url`, `TwoLetterIsoCountryCode`, `Type` (Page=0, Directory=1, Domain=2, Subdomain=3) and `Date`; it is sent to Bing unchanged. List existing settings with `get_country_region_settings`.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`.
+- `settings` (object, required) — Country/region setting to add, as a CountryRegionSettings object with fields `Url` (string), `TwoLetterIsoCountryCode` (string), `Type` (integer: Page=0, Directory=1, Domain=2, Subdomain=3) and `Date` (DateTime). Microsoft does not document these fields further, whether a `__type` hint is needed, or the input format of `Date`. Sent to Bing exactly as given.
+```
+
+**Output `data` schema:**
+
+```typescript
+null  // no payload on success
+```
+
+</details>
+
+
+<details>
+<summary><code>remove_country_region_settings</code> — Remove a country/region targeting setting (destructive)</summary>
+
+DESTRUCTIVE — REQUIRES EXPLICIT USER CONFIRMATION BEFORE CALLING. Removes a country/region targeting setting from a site in Bing Webmaster Tools and returns no data. This action cannot be undone through this server — the targeting setting is lost and must be re-added with `add_country_region_settings` to restore it. Take the entry from `get_country_region_settings` and pass it unchanged as `settings`; Microsoft does not document the exact body shape or how the entry to remove is matched, so pass all its fields `Url`, `TwoLetterIsoCountryCode`, `Type` (0–3) and `Date`. NEVER call this tool autonomously or as part of an automated flow. You MUST stop, tell the user exactly which setting (Url, Type and country code) will be removed from which site, and wait for their explicit written confirmation before proceeding.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`.
+- `settings` (object, required) — Country/region setting to remove: one entry exactly as returned by get_country_region_settings, with fields `Url`, `TwoLetterIsoCountryCode`, `Type` (Page=0, Directory=1, Domain=2, Subdomain=3) and `Date`. Microsoft does not document whether a `__type` hint is needed, the input format of `Date`, or whether Bing matches on all fields or Url + Type only. Sent to Bing exactly as given.
+```
+
+**Output `data` schema:**
+
+```typescript
+null  // no payload on success
+```
+
+</details>
+
+
 ## API Parameters Reference
 
 <details>
@@ -1070,10 +1258,14 @@ Every tool returns the same top-level envelope. Only `data` varies per tool.
 <summary><strong>Common Parameters</strong></summary>
 
 - `site_url` — URL of the site as registered in Bing Webmaster Tools, e.g. `http://example.com`. Taken by every tool except `get_user_sites` and the keyword tools (`get_keyword`, `get_keyword_stats`, `get_related_keywords`); use the `Url` value returned by `get_user_sites`.
-- `url` / `url_list` — Full page URL(s) to submit for indexing or inspect. `submit_url_batch` accepts between 1 and 500 entries. `get_url_info`, `get_url_traffic_info` and `get_children_url_info` also accept a `domain:` prefix for domain-level results.
+- `url` / `url_list` — Full page URL(s) to submit for indexing, have Bing fetch (`fetch_url`) or inspect. `submit_url_batch` accepts between 1 and 500 entries. `get_url_info`, `get_url_traffic_info` and `get_children_url_info` also accept a `domain:` prefix for domain-level results.
 - `feed_url` — Full URL of a feed or sitemap, e.g. `http://example.com/sitemap.xml`. For `remove_feed` and `get_feed_details`, use the `Url` value returned by `get_feeds`.
 - `page` — Zero-based result page for paged tools, default `0`. For `get_link_counts` and `get_url_links` (0–32767), request further pages while `page` is less than the `TotalPages` returned. `get_children_url_info` and `get_children_url_traffic_info` take 0–65535; for `get_children_url_info`, increase until an empty list is returned. In the traffic tools `get_page_query_stats` and `get_query_page_detail_stats`, `page` is instead a full page URL.
 - `query`, `country`, `language`, `start_date`, `end_date` — Inputs of the keyword tools. Use a lowercase country code (`us`), a language-region code (`en-US`) and dates as YYYY-MM-DD.
+- `http_message`, `structured_data`, `dynamic_serving` — Inputs of `submit_content`. `http_message` is the base64-encoded HTTP response as bingbot would receive it (status line, headers, an empty line, then the optional body; the status line and every header end with CRLF, and the empty line is only CRLF). `structured_data` is optional base64-encoded structured data (typically JSON-LD). `dynamic_serving` is the device type, 0–5, default `0`. Up to 10 MB of uncompressed content per request, limited by the content submission quota (`get_content_submission_quota`).
+- `crawl_settings` — CrawlSettings object for `save_crawl_settings`: `CrawlBoostAvailable` (bool), `CrawlBoostEnabled` (bool) and `CrawlRate` (exactly 24 integers). Take the object returned by `get_crawl_settings`, change only the intended field and send the whole object back; the `__type` hint is added if omitted.
+- `query_parameter` — URL normalization parameter name, containing only unreserved letters and the colon (:). For `remove_query_parameter` and `enable_disable_query_parameter`, use the `Parameter` value returned by `get_query_parameters` exactly (case-sensitive).
+- `settings` — CountryRegionSettings object for `add_country_region_settings` and `remove_country_region_settings`, with `Url`, `TwoLetterIsoCountryCode`, `Type` (Page=0, Directory=1, Domain=2, Subdomain=3) and `Date`; sent to Bing exactly as given. To remove a setting, pass an entry from `get_country_region_settings` unchanged.
 
 </details>
 

@@ -110,7 +110,7 @@ def register_url_submission_tools(mcp: FastMCP) -> None:
     @mcp.tool(
         name="get_url_submission_quota",
         description=(
-            "Returns the site's remaining URL submission quota as DailyQuota and MonthlyQuota. "
+            "Returns the site's URL submission quota as DailyQuota and MonthlyQuota. "
             "Call it before `submit_url` or `submit_url_batch` to see how many URLs can be submitted."
         ),
         annotations=ToolAnnotations(

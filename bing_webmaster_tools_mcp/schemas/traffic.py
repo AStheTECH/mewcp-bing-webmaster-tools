@@ -115,3 +115,44 @@ class PageQueryStatsListData(BaseModel):
 
 class PageQueryStatsResult(ToolResult):
     data: PageQueryStatsListData | None = None
+
+
+class QueryTrafficStatsData(BaseModel):
+    """One element of the `d` list."""
+    model_config = ConfigDict(extra="allow")
+
+    Clicks: int | None = None
+    Date: str | None = None           # .NET date string, e.g. "/Date(1316156400000-0700)/"
+    Impressions: int | None = None
+
+
+class QueryTrafficStatsListData(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    count: int
+    stats: list[QueryTrafficStatsData]
+
+
+class QueryTrafficStatsResult(ToolResult):
+    data: QueryTrafficStatsListData | None = None
+
+
+class QueryPageDetailStatsData(BaseModel):
+    """One element of the `d` list."""
+    model_config = ConfigDict(extra="allow")
+
+    Clicks: int | None = None
+    Date: str | None = None           # .NET date string, e.g. "/Date(1316156400000-0700)/"
+    Impressions: int | None = None
+    Position: int | None = None
+
+
+class QueryPageDetailStatsListData(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    count: int
+    stats: list[QueryPageDetailStatsData]
+
+
+class QueryPageDetailStatsResult(ToolResult):
+    data: QueryPageDetailStatsListData | None = None

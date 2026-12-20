@@ -1,5 +1,6 @@
 """Traffic group: get_rank_and_traffic_stats, get_query_stats, get_page_stats,
-get_query_page_stats, get_page_query_stats."""
+get_query_page_stats, get_page_query_stats, get_query_traffic_stats,
+get_query_page_detail_stats."""
 
 import logging
 
@@ -17,12 +18,18 @@ from ..schemas.traffic import (
     PageStatsData,
     PageStatsListData,
     PageStatsResult,
+    QueryPageDetailStatsData,
+    QueryPageDetailStatsListData,
+    QueryPageDetailStatsResult,
     QueryPageStatsData,
     QueryPageStatsListData,
     QueryPageStatsResult,
     QueryStatsData,
     QueryStatsListData,
     QueryStatsResult,
+    QueryTrafficStatsData,
+    QueryTrafficStatsListData,
+    QueryTrafficStatsResult,
     RankAndTrafficStatsData,
     RankAndTrafficStatsListData,
     RankAndTrafficStatsResult,
@@ -207,3 +214,76 @@ def register_traffic_tools(mcp: FastMCP) -> None:
             return _upstream_err(PageQueryStatsResult, tlog, status, data, retry_after)
         except Exception as exc:
             return _handle_request_exc(PageQueryStatsResult, tlog, exc)
+
+    @mcp.tool(
+        name="get_query_traffic_stats",
+        description=(
+            "Gets daily traffic statistics for one of a site's top search queries, returning a list of "
+            "clicks and impressions by date. Updated daily; only top queries are stored, "
+            "so use a Query value returned by get_query_stats as the query."
+        ),
+        annotations=_READ_ONLY,
+    )
+    def get_query_traffic_stats(
+        site_url: str = Field(description=_SITE_URL_DESC),
+        query: str = Field(description="Top search query to get daily statistics for, e.g. a Query value returned by get_query_stats."),
+    ) -> QueryTrafficStatsResult:
+        tlog = ToolLogger(logger, "get_query_traffic_stats")
+
+        if not site_url or not site_url.strip():
+            return _err(QueryTrafficStatsResult, tlog, "VALIDATION_ERROR", "site_url must not be empty", 400)
+        if not query or not query.strip():
+            return _err(QueryTrafficStatsResult, tlog, "VALIDATION_ERROR", "query must not be empty", 400)
+
+        try:
+            data, status, retry_after = service.api_request(
+                "GET", "/GetQueryTrafficStats", params={"siteUrl": site_url, "query": query}, timeout=_TIMEOUT,
+            )
+            if 200 <= status < 300:
+                stats = [QueryTrafficStatsData(**row) for row in _rows(data)]
+                tlog.success()
+                return QueryTrafficStatsResult(
+                    success=True, statusCode=status,
+                    data=QueryTrafficStatsListData(count=len(stats), stats=stats),
+                )
+            return _upstream_err(QueryTrafficStatsResult, tlog, status, data, retry_after)
+        except Exception as exc:
+            return _handle_request_exc(QueryTrafficStatsResult, tlog, exc)
+
+    @mcp.tool(
+        name="get_query_page_detail_stats",
+        description=(
+            "Gets traffic statistics for one search query and page pair on a site, returning per-date clicks, "
+            "impressions and position. Updated weekly."
+        ),
+        annotations=_READ_ONLY,
+    )
+    def get_query_page_detail_stats(
+        site_url: str = Field(description=_SITE_URL_DESC),
+        query: str = Field(description="Search query to get statistics for, e.g. a Query value returned by get_query_stats."),
+        page: str = Field(description="Full page URL to get statistics for, e.g. 'http://example.com/url1.html'."),
+    ) -> QueryPageDetailStatsResult:
+        tlog = ToolLogger(logger, "get_query_page_detail_stats")
+
+        if not site_url or not site_url.strip():
+            return _err(QueryPageDetailStatsResult, tlog, "VALIDATION_ERROR", "site_url must not be empty", 400)
+        if not query or not query.strip():
+            return _err(QueryPageDetailStatsResult, tlog, "VALIDATION_ERROR", "query must not be empty", 400)
+        if not page or not page.strip():
+            return _err(QueryPageDetailStatsResult, tlog, "VALIDATION_ERROR", "page must not be empty", 400)
+
+        try:
+            data, status, retry_after = service.api_request(
+                "GET", "/GetQueryPageDetailStats",
+                params={"siteUrl": site_url, "query": query, "page": page}, timeout=_TIMEOUT,
+            )
+            if 200 <= status < 300:
+                stats = [QueryPageDetailStatsData(**row) for row in _rows(data)]
+                tlog.success()
+                return QueryPageDetailStatsResult(
+                    success=True, statusCode=status,
+                    data=QueryPageDetailStatsListData(count=len(stats), stats=stats),
+                )
+            return _upstream_err(QueryPageDetailStatsResult, tlog, status, data, retry_after)
+        except Exception as exc:
+            return _handle_request_exc(QueryPageDetailStatsResult, tlog, exc)

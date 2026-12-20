@@ -1,4 +1,4 @@
-"""url_submission group: submit_url, submit_url_batch, get_url_submission_quota"""
+"""url_submission group: submit_url, submit_url_batch, get_url_submission_quota, get_content_submission_quota"""
 
 import logging
 
@@ -9,6 +9,8 @@ from pydantic import Field
 from .. import service
 from ..logging_utils import ToolLogger
 from ..schemas.url_submission import (
+    ContentSubmissionQuotaData,
+    ContentSubmissionQuotaResult,
     SubmitUrlBatchResult,
     SubmitUrlResult,
     UrlSubmissionQuotaData,
@@ -140,3 +142,38 @@ def register_url_submission_tools(mcp: FastMCP) -> None:
             return _upstream_err(UrlSubmissionQuotaResult, tlog, status, data, retry_after)
         except Exception as exc:
             return _handle_request_exc(UrlSubmissionQuotaResult, tlog, exc)
+
+    @mcp.tool(
+        name="get_content_submission_quota",
+        description=(
+            "Returns the site's remaining content submission quota as DailyQuota and MonthlyQuota. "
+            "This quota covers content submission only and is separate from the URL submission "
+            "quota returned by `get_url_submission_quota`."
+        ),
+        annotations=ToolAnnotations(
+            readOnlyHint=True, destructiveHint=False, openWorldHint=True
+        ),
+    )
+    def get_content_submission_quota(
+        site_url: str = Field(
+            description="URL of the verified site in Bing Webmaster Tools, e.g. 'http://example.com'."
+        ),
+    ) -> ContentSubmissionQuotaResult:
+        tlog = ToolLogger(logger, "get_content_submission_quota")
+
+        if not site_url or not site_url.strip():
+            return _err(ContentSubmissionQuotaResult, tlog, "VALIDATION_ERROR", "site_url must not be empty", 400)
+
+        try:
+            data, status, retry_after = service.api_request(
+                "GET", "/GetContentSubmissionQuota", params={"siteUrl": site_url}
+            )
+            if 200 <= status < 300:
+                tlog.success()
+                return ContentSubmissionQuotaResult(
+                    success=True, statusCode=status,
+                    data=ContentSubmissionQuotaData(**(data or {})),
+                )
+            return _upstream_err(ContentSubmissionQuotaResult, tlog, status, data, retry_after)
+        except Exception as exc:
+            return _handle_request_exc(ContentSubmissionQuotaResult, tlog, exc)

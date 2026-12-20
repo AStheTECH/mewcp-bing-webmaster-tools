@@ -32,3 +32,14 @@ class UrlSubmissionQuotaData(BaseModel):
 
 class UrlSubmissionQuotaResult(ToolResult):
     data: UrlSubmissionQuotaData | None = None
+
+
+class ContentSubmissionQuotaData(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    DailyQuota: int | None = None
+    MonthlyQuota: int | None = None
+
+
+class ContentSubmissionQuotaResult(ToolResult):
+    data: ContentSubmissionQuotaData | None = None

@@ -1053,12 +1053,12 @@ Gets the pages and directories blocked from Bing search results for a site. Retu
 <details>
 <summary><code>add_blocked_url</code> — Block a page or directory from Bing</summary>
 
-Blocks a page or directory of a site from Bing and returns no data. In `blocked_url`, `EntityType` says what is blocked (Page=0, Directory=1) and `RequestType` how (CacheOnly=0, FullRemoval=1); Microsoft does not describe these options or how long a block lasts. List current blocks with `get_blocked_urls`.
+Blocks a page or directory of a site from Bing and returns no data. In `blocked_url`, `EntityType` says what is blocked (Page=0, Directory=1) and `RequestType` how (CacheOnly=0, FullRemoval=1); Microsoft does not describe these options. Bing sets the block's `Date` and `DaysToExpire` itself (90 days in a test). List current blocks with `get_blocked_urls`.
 
 **Inputs:**
 ```
 - `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`.
-- `blocked_url` (object, required) — BlockedUrl object with `Url` (non-empty string: page or directory URL, e.g. `http://example.com/url1` or `http://example.com/directory1/`), `EntityType` (integer: Page=0, Directory=1), `RequestType` (integer: CacheOnly=0, FullRemoval=1), `Date` (.NET JSON date; Microsoft's samples send `/Date(-62135568000000-0800)/`) and `DaysToExpire` (integer; meaning not documented). The `__type` hint `BlockedUrl:#Microsoft.Bing.Webmaster.Api` is added as the first key if omitted; otherwise sent to Bing exactly as given.
+- `blocked_url` (object, required) — BlockedUrl object with `Url` (required, non-empty string: page or directory URL, e.g. `http://example.com/url1` or `http://example.com/directory1/`), `EntityType` (integer: Page=0, Directory=1) and `RequestType` (integer: CacheOnly=0, FullRemoval=1). `Date` and `DaysToExpire` are optional: Bing sets both itself when they are left out. The `__type` hint `BlockedUrl:#Microsoft.Bing.Webmaster.Api` is added as the first key if omitted; otherwise sent to Bing exactly as given.
 ```
 
 **Output `data` schema:**

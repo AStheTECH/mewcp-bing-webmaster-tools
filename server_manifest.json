@@ -4,7 +4,7 @@
     "name": "mewcp-bing-webmaster-tools",
     "package": "bing_webmaster_tools_mcp",
     "auth": "oauth",
-    "version": "v1.3.0",
+    "version": "v1.3.1",
     "api_base": "https://ssl.bing.com/webmaster/api.svc/json"
   },
   "tools": {
@@ -1336,7 +1336,7 @@
                 "name": "blockedUrl",
                 "type": "dict",
                 "required": true,
-                "description": "BlockedUrl to add. BlockedUrl object with fields: `__type` (String .NET type hint; both Microsoft samples send `BlockedUrl:#Microsoft.Bing.Webmaster.Api` first), `Url` (String, page or directory URL, e.g. `http://example.com/url1` or `http://example.com/directory1/`), `EntityType` (BlockedUrlEntityType int: `Page`=0, `Directory`=1), `RequestType` (BlockedUrlRequestType int: `CacheOnly`=0, `FullRemoval`=1; meanings not described by Microsoft), `Date` (DateTime, .NET JSON date; both samples send the \"never\" value `/Date(-62135568000000-0800)/`), `DaysToExpire` (Int32, listed on the class page; not sent in either sample; meaning not described)."
+                "description": "BlockedUrl to add. BlockedUrl object with fields: `__type` (String .NET type hint; both Microsoft samples send `BlockedUrl:#Microsoft.Bing.Webmaster.Api` first), `Url` (String, page or directory URL, required), `EntityType` (BlockedUrlEntityType int: `Page`=0, `Directory`=1), `RequestType` (BlockedUrlRequestType int: `CacheOnly`=0, `FullRemoval`=1; meanings not described by Microsoft). `Date` and `DaysToExpire` are optional: Bing sets both itself when left out (live test 2026-12-20: DaysToExpire 90)."
               }
             ],
             "response_fields": [],

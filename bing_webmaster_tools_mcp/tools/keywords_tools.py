@@ -41,7 +41,7 @@ def register_keywords_tools(mcp: FastMCP) -> None:
         annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True),
     )
     def get_keyword(
-        query: str = Field(description="Keyword to look up."),
+        query: str = Field(description="Keyword to look up, as plain text (e.g. `seo tools`)."),
         country: str = Field(description=_COUNTRY_DESC),
         language: str = Field(description=_LANGUAGE_DESC),
         start_date: str = Field(description=_START_DATE_DESC),
@@ -80,7 +80,7 @@ def register_keywords_tools(mcp: FastMCP) -> None:
         annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True),
     )
     def get_keyword_stats(
-        query: str = Field(description="Keyword to look up."),
+        query: str = Field(description="Keyword to look up, as plain text (e.g. `seo tools`)."),
         country: str = Field(description=_COUNTRY_DESC),
         language: str = Field(description=_LANGUAGE_DESC),
     ) -> KeywordStatsResult:
@@ -119,7 +119,7 @@ def register_keywords_tools(mcp: FastMCP) -> None:
         annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True),
     )
     def get_related_keywords(
-        query: str = Field(description="Keyword to find related keywords for."),
+        query: str = Field(description="Keyword to find related keywords for, as plain text (e.g. `seo tools`)."),
         country: str = Field(description=_COUNTRY_DESC),
         language: str = Field(description=_LANGUAGE_DESC),
         start_date: str = Field(description=_START_DATE_DESC),

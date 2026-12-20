@@ -23,7 +23,7 @@ logger = logging.getLogger("bing-webmaster-tools-mcp.tools.links")
 
 _SITE_URL_DESC = "Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`."
 _PAGE_DESC = (
-    "Zero-based result page (0–32767). Start at 0 and request further pages while "
+    "Optional zero-based result page (0–32767); defaults to 0. Request further pages while "
     "`page` is less than the TotalPages returned."
 )
 _PAGE_MAX = 32767  # Bing types `page` as Int16

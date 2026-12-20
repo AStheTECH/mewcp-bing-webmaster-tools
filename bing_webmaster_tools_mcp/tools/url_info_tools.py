@@ -181,7 +181,7 @@ def register_url_info_tools(mcp: FastMCP) -> None:
     )
     def get_children_url_traffic_info(
         site_url: str = Field(description="Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`."),
-        url: str = Field(description="The directory URL whose child pages and directories to get traffic totals for."),
+        url: str = Field(description="The directory URL whose child pages and directories to get traffic totals for, e.g. `example.com`."),
         page: int = Field(default=0, description="Zero-based result page (0–65535). Defaults to 0."),
     ) -> ChildrenUrlTrafficInfoResult:
         tlog = ToolLogger(logger, "get_children_url_traffic_info")

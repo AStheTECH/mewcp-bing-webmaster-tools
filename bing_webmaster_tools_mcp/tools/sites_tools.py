@@ -198,7 +198,7 @@ def register_sites_tools(mcp: FastMCP) -> None:
     def get_site_roles(
         site_url: str = Field(description="Site URL as registered in Bing Webmaster Tools, e.g. 'http://example.com'."),
         include_all_subdomains: bool = Field(
-            description="Whether to also include roles on all of the site's subdomains."
+            description="Required boolean (true/false): whether to also include roles on all of the site's subdomains."
         ),
     ) -> SiteRolesResult:
         tlog = ToolLogger(logger, "get_site_roles")

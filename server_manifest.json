@@ -4,14 +4,14 @@
     "name": "mewcp-bing-webmaster-tools",
     "package": "bing_webmaster_tools_mcp",
     "auth": "oauth",
-    "version": "v1.0.0",
+    "version": "v1.1.0",
     "api_base": "https://ssl.bing.com/webmaster/api.svc/json"
   },
   "tools": {
     "groups": {
       "crawl": {
         "file": "crawl_tools.py",
-        "doc_source": "get_crawl_stats.md,get_crawl_issues.md",
+        "doc_source": "get_crawl_stats.md,get_crawl_issues.md,get_crawl_settings.md,get_fetched_urls.md,get_fetched_url_details.md",
         "register_fn": "register_crawl_tools",
         "tools": {
           "get_crawl_stats": {
@@ -119,12 +119,119 @@
               "data": "CrawlIssuesData",
               "result": "CrawlIssuesResult"
             }
+          },
+          "get_crawl_settings": {
+            "endpoint": "GET /GetCrawlSettings",
+            "description": "Gets the site's crawl settings, returning AjaxEnabled and the CrawlRate array of 24 values.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d.AjaxEnabled",
+                "type": "bool"
+              },
+              {
+                "name": "d.CrawlRate",
+                "type": "list[int]"
+              }
+            ],
+            "schema": {
+              "data": "CrawlSettingsData",
+              "result": "CrawlSettingsResult"
+            }
+          },
+          "get_fetched_urls": {
+            "endpoint": "GET /GetFetchedUrls",
+            "description": "Gets the URLs the site owner asked Bing to fetch, returning a list of Url, Date, Fetched and Expired entries.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].Url",
+                "type": "str"
+              },
+              {
+                "name": "d[].Date",
+                "type": "str"
+              },
+              {
+                "name": "d[].Fetched",
+                "type": "bool"
+              },
+              {
+                "name": "d[].Expired",
+                "type": "bool"
+              }
+            ],
+            "schema": {
+              "data": "FetchedUrlsData",
+              "result": "FetchedUrlsResult"
+            }
+          },
+          "get_fetched_url_details": {
+            "endpoint": "GET /GetFetchedUrlDetails",
+            "description": "Gets the result of fetching one URL, returning its Url, Date, Status, Headers and Document.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "url",
+                "type": "str",
+                "required": true,
+                "description": "A fetched URL, e.g. a `Url` from GetFetchedUrls."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d.Url",
+                "type": "str"
+              },
+              {
+                "name": "d.Date",
+                "type": "str"
+              },
+              {
+                "name": "d.Status",
+                "type": "str"
+              },
+              {
+                "name": "d.Headers",
+                "type": "str"
+              },
+              {
+                "name": "d.Document",
+                "type": "str"
+              }
+            ],
+            "schema": {
+              "data": "FetchedUrlDetailsData",
+              "result": "FetchedUrlDetailsResult"
+            }
           }
         }
       },
       "feeds": {
         "file": "feeds_tools.py",
-        "doc_source": "get_feeds.md, submit_feed.md, remove_feed.md",
+        "doc_source": "get_feeds.md,submit_feed.md,remove_feed.md,get_feed_details.md",
         "register_fn": "register_feeds_tools",
         "tools": {
           "get_feeds": {
@@ -225,12 +332,69 @@
               "data": "RemoveFeedData",
               "result": "RemoveFeedResult"
             }
+          },
+          "get_feed_details": {
+            "endpoint": "GET /GetFeedDetails",
+            "description": "Gets the child feeds of a sitemap index, returning a list of Feed entries with status, type, size, URL count and submit/crawl dates.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "feedUrl",
+                "type": "str",
+                "required": true,
+                "description": "Sitemap index URL, e.g. a `Url` from GetFeeds."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].Compressed",
+                "type": "bool"
+              },
+              {
+                "name": "d[].FileSize",
+                "type": "int"
+              },
+              {
+                "name": "d[].LastCrawled",
+                "type": "str"
+              },
+              {
+                "name": "d[].Status",
+                "type": "str"
+              },
+              {
+                "name": "d[].Submitted",
+                "type": "str"
+              },
+              {
+                "name": "d[].Type",
+                "type": "str"
+              },
+              {
+                "name": "d[].Url",
+                "type": "str"
+              },
+              {
+                "name": "d[].UrlCount",
+                "type": "int"
+              }
+            ],
+            "schema": {
+              "data": "FeedDetailsData",
+              "result": "FeedDetailsResult"
+            }
           }
         }
       },
       "sites": {
         "file": "sites_tools.py",
-        "doc_source": "get_user_sites.md, add_site.md, verify_site.md, remove_site.md",
+        "doc_source": "get_user_sites.md,add_site.md,verify_site.md,remove_site.md,get_site_roles.md,get_site_moves.md",
         "register_fn": "register_sites_tools",
         "tools": {
           "get_user_sites": {
@@ -319,12 +483,112 @@
               "data": "RemoveSiteData",
               "result": "RemoveSiteResult"
             }
+          },
+          "get_site_roles": {
+            "endpoint": "GET /GetSiteRoles",
+            "description": "Gets the users who have access to a site, returning a list of role entries with Email, Role, delegation details and Expired.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "includeAllSubdomains",
+                "type": "bool",
+                "required": true,
+                "description": "Whether to include roles on all subdomains."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].Date",
+                "type": "str"
+              },
+              {
+                "name": "d[].DelegatedCode",
+                "type": "str"
+              },
+              {
+                "name": "d[].DelegatedCodeOwnerEmail",
+                "type": "str"
+              },
+              {
+                "name": "d[].DelegatorEmail",
+                "type": "str"
+              },
+              {
+                "name": "d[].Email",
+                "type": "str"
+              },
+              {
+                "name": "d[].Expired",
+                "type": "bool"
+              },
+              {
+                "name": "d[].Role",
+                "type": "int"
+              },
+              {
+                "name": "d[].Site",
+                "type": "str"
+              },
+              {
+                "name": "d[].VerificationSite",
+                "type": "str"
+              }
+            ],
+            "schema": {
+              "data": "SiteRolesData",
+              "result": "SiteRolesResult"
+            }
+          },
+          "get_site_moves": {
+            "endpoint": "GET /GetSiteMoves",
+            "description": "Gets the site's recorded site moves, returning a list of SourceUrl, TargetUrl, MoveScope, MoveType and Date entries.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].Date",
+                "type": "str"
+              },
+              {
+                "name": "d[].MoveScope",
+                "type": "int"
+              },
+              {
+                "name": "d[].MoveType",
+                "type": "int"
+              },
+              {
+                "name": "d[].SourceUrl",
+                "type": "str"
+              },
+              {
+                "name": "d[].TargetUrl",
+                "type": "str"
+              }
+            ],
+            "schema": {
+              "data": "SiteMovesData",
+              "result": "SiteMovesResult"
+            }
           }
         }
       },
       "traffic": {
         "file": "traffic_tools.py",
-        "doc_source": "get_rank_and_traffic_stats.md,get_query_stats.md,get_page_stats.md,get_query_page_stats.md,get_page_query_stats.md",
+        "doc_source": "get_rank_and_traffic_stats.md,get_query_stats.md,get_page_stats.md,get_query_page_stats.md,get_page_query_stats.md,get_query_traffic_stats.md,get_query_page_detail_stats.md",
         "register_fn": "register_traffic_tools",
         "tools": {
           "get_rank_and_traffic_stats": {
@@ -541,12 +805,96 @@
               "data": "PageQueryStatsData",
               "result": "PageQueryStatsResult"
             }
+          },
+          "get_query_traffic_stats": {
+            "endpoint": "GET /GetQueryTrafficStats",
+            "description": "Gets daily click and impression statistics for one of the site's top search queries, returning a list of Date, Clicks and Impressions entries.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "query",
+                "type": "str",
+                "required": true,
+                "description": "Search query, e.g. a `Query` value from GetQueryStats."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].Clicks",
+                "type": "int"
+              },
+              {
+                "name": "d[].Date",
+                "type": "str"
+              },
+              {
+                "name": "d[].Impressions",
+                "type": "int"
+              }
+            ],
+            "schema": {
+              "data": "QueryTrafficStatsData",
+              "result": "QueryTrafficStatsResult"
+            }
+          },
+          "get_query_page_detail_stats": {
+            "endpoint": "GET /GetQueryPageDetailStats",
+            "description": "Gets dated click, impression and position statistics for one query and page pair of the site.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "query",
+                "type": "str",
+                "required": true,
+                "description": "Search query."
+              },
+              {
+                "name": "page",
+                "type": "str",
+                "required": true,
+                "description": "Full page URL."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].Clicks",
+                "type": "int"
+              },
+              {
+                "name": "d[].Date",
+                "type": "str"
+              },
+              {
+                "name": "d[].Impressions",
+                "type": "int"
+              },
+              {
+                "name": "d[].Position",
+                "type": "int"
+              }
+            ],
+            "schema": {
+              "data": "QueryPageDetailStatsData",
+              "result": "QueryPageDetailStatsResult"
+            }
           }
         }
       },
       "url_info": {
         "file": "url_info_tools.py",
-        "doc_source": "get_url_info.md",
+        "doc_source": "get_url_info.md,get_url_traffic_info.md,get_children_url_info.md,get_children_url_traffic_info.md",
         "register_fn": "register_url_info_tools",
         "tools": {
           "get_url_info": {
@@ -605,12 +953,169 @@
               "data": "UrlInfoData",
               "result": "UrlInfoResult"
             }
+          },
+          "get_url_traffic_info": {
+            "endpoint": "GET /GetUrlTrafficInfo",
+            "description": "Gets click and impression totals for one URL (or a domain via the `domain:` prefix), returning Url, IsPage, Clicks and Impressions.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "url",
+                "type": "str",
+                "required": true,
+                "description": "URL to look up. Microsoft: \"domain:\" prefix can be used to get information for domain."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d.Clicks",
+                "type": "int"
+              },
+              {
+                "name": "d.Impressions",
+                "type": "int"
+              },
+              {
+                "name": "d.IsPage",
+                "type": "bool"
+              },
+              {
+                "name": "d.Url",
+                "type": "str"
+              }
+            ],
+            "schema": {
+              "data": "UrlTrafficInfoData",
+              "result": "UrlTrafficInfoResult"
+            }
+          },
+          "get_children_url_info": {
+            "endpoint": "POST /GetChildrenUrlInfo",
+            "description": "Gets index details for the pages and directories under a URL, one result page at a time, returning a list of UrlInfo entries (anchors, discovery and crawl dates, HTTP status, child counts).",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "url",
+                "type": "str",
+                "required": true,
+                "description": "Directory URL. Microsoft: \"domain:\" prefix can be used to get information for domain."
+              },
+              {
+                "name": "page",
+                "type": "int",
+                "required": true,
+                "description": "Zero-based result page."
+              },
+              {
+                "name": "filterProperties",
+                "type": "dict",
+                "required": true,
+                "description": "Object with `CrawlDateFilter`, `DiscoveredDateFilter`, `DocFlagsFilters`, `HttpCodeFilters` (integers; value meanings not stated). Microsoft's C# example passes an empty `new FilterProperties()`."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].AnchorCount",
+                "type": "int"
+              },
+              {
+                "name": "d[].DiscoveryDate",
+                "type": "str"
+              },
+              {
+                "name": "d[].DocumentSize",
+                "type": "int"
+              },
+              {
+                "name": "d[].HttpStatus",
+                "type": "int"
+              },
+              {
+                "name": "d[].IsPage",
+                "type": "bool"
+              },
+              {
+                "name": "d[].LastCrawledDate",
+                "type": "str"
+              },
+              {
+                "name": "d[].TotalChildUrlCount",
+                "type": "int"
+              },
+              {
+                "name": "d[].Url",
+                "type": "str"
+              }
+            ],
+            "schema": {
+              "data": "ChildrenUrlInfoData",
+              "result": "ChildrenUrlInfoResult"
+            }
+          },
+          "get_children_url_traffic_info": {
+            "endpoint": "GET /GetChildrenUrlTrafficInfo",
+            "description": "Gets click and impression totals for the pages and directories under a URL, one result page at a time, returning a list of UrlTrafficInfo entries.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "url",
+                "type": "str",
+                "required": true,
+                "description": "Directory URL."
+              },
+              {
+                "name": "page",
+                "type": "int",
+                "required": true,
+                "description": "Zero-based result page."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].Clicks",
+                "type": "int"
+              },
+              {
+                "name": "d[].Impressions",
+                "type": "int"
+              },
+              {
+                "name": "d[].IsPage",
+                "type": "bool"
+              },
+              {
+                "name": "d[].Url",
+                "type": "str"
+              }
+            ],
+            "schema": {
+              "data": "ChildrenUrlTrafficInfoData",
+              "result": "ChildrenUrlTrafficInfoResult"
+            }
           }
         }
       },
       "url_submission": {
         "file": "url_submission_tools.py",
-        "doc_source": "submit_url.md, submit_url_batch.md, get_url_submission_quota.md",
+        "doc_source": "submit_url.md,submit_url_batch.md,get_url_submission_quota.md,get_content_submission_quota.md",
         "register_fn": "register_url_submission_tools",
         "tools": {
           "submit_url": {
@@ -686,6 +1191,407 @@
             "schema": {
               "data": "UrlSubmissionQuotaData",
               "result": "UrlSubmissionQuotaResult"
+            }
+          },
+          "get_content_submission_quota": {
+            "endpoint": "GET /GetContentSubmissionQuota",
+            "description": "Gets the site's remaining content submission quota, returning DailyQuota and MonthlyQuota.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d.DailyQuota",
+                "type": "int"
+              },
+              {
+                "name": "d.MonthlyQuota",
+                "type": "int"
+              }
+            ],
+            "schema": {
+              "data": "ContentSubmissionQuotaData",
+              "result": "ContentSubmissionQuotaResult"
+            }
+          }
+        }
+      },
+      "blocking": {
+        "file": "blocking_tools.py",
+        "doc_source": "get_blocked_urls.md",
+        "register_fn": "register_blocking_tools",
+        "tools": {
+          "get_blocked_urls": {
+            "endpoint": "GET /GetBlockedUrls",
+            "description": "Gets the site's blocked pages and directories, returning a list of Url, EntityType, RequestType, Date and DaysToExpire entries.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].Url",
+                "type": "str"
+              },
+              {
+                "name": "d[].Date",
+                "type": "str"
+              },
+              {
+                "name": "d[].DaysToExpire",
+                "type": "int"
+              },
+              {
+                "name": "d[].EntityType",
+                "type": "int"
+              },
+              {
+                "name": "d[].RequestType",
+                "type": "int"
+              }
+            ],
+            "schema": {
+              "data": "BlockedUrlsData",
+              "result": "BlockedUrlsResult"
+            }
+          }
+        }
+      },
+      "keywords": {
+        "file": "keywords_tools.py",
+        "doc_source": "get_keyword.md,get_keyword_stats.md,get_related_keywords.md",
+        "register_fn": "register_keywords_tools",
+        "tools": {
+          "get_keyword": {
+            "endpoint": "GET /GetKeyword",
+            "description": "Gets Bing impressions for one keyword in a country and language over a date range, returning Query, Impressions and BroadImpressions.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "q",
+                "type": "str",
+                "required": true,
+                "description": "Keyword to look up."
+              },
+              {
+                "name": "country",
+                "type": "str",
+                "required": true,
+                "description": "Country. Format not stated."
+              },
+              {
+                "name": "language",
+                "type": "str",
+                "required": true,
+                "description": "Language. Format not stated."
+              },
+              {
+                "name": "startDate",
+                "type": "str",
+                "required": true,
+                "description": "Start of the period. Query-string date format not stated."
+              },
+              {
+                "name": "endDate",
+                "type": "str",
+                "required": true,
+                "description": "End of the period. Query-string date format not stated."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d.Query",
+                "type": "str"
+              },
+              {
+                "name": "d.Impressions",
+                "type": "int"
+              },
+              {
+                "name": "d.BroadImpressions",
+                "type": "int"
+              }
+            ],
+            "schema": {
+              "data": "KeywordData",
+              "result": "KeywordResult"
+            }
+          },
+          "get_keyword_stats": {
+            "endpoint": "GET /GetKeywordStats",
+            "description": "Gets historical Bing statistics for one keyword in a country and language, returning a list of dated Impressions and BroadImpressions entries.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "q",
+                "type": "str",
+                "required": true,
+                "description": "Keyword to look up."
+              },
+              {
+                "name": "country",
+                "type": "str",
+                "required": true,
+                "description": "Country. Format not stated."
+              },
+              {
+                "name": "language",
+                "type": "str",
+                "required": true,
+                "description": "Language. Format not stated."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].Query",
+                "type": "str"
+              },
+              {
+                "name": "d[].Date",
+                "type": "str"
+              },
+              {
+                "name": "d[].Impressions",
+                "type": "int"
+              },
+              {
+                "name": "d[].BroadImpressions",
+                "type": "int"
+              }
+            ],
+            "schema": {
+              "data": "KeywordStatsData",
+              "result": "KeywordStatsResult"
+            }
+          },
+          "get_related_keywords": {
+            "endpoint": "GET /GetRelatedKeywords",
+            "description": "Gets keywords related to a keyword in a country and language over a date range, returning a list of Query, Impressions and BroadImpressions entries.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "q",
+                "type": "str",
+                "required": true,
+                "description": "Keyword to find related keywords for."
+              },
+              {
+                "name": "country",
+                "type": "str",
+                "required": true,
+                "description": "Country. Format not stated."
+              },
+              {
+                "name": "language",
+                "type": "str",
+                "required": true,
+                "description": "Language. Format not stated."
+              },
+              {
+                "name": "startDate",
+                "type": "str",
+                "required": true,
+                "description": "Start of the period. Query-string date format not stated."
+              },
+              {
+                "name": "endDate",
+                "type": "str",
+                "required": true,
+                "description": "End of the period. Query-string date format not stated."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].Query",
+                "type": "str"
+              },
+              {
+                "name": "d[].Impressions",
+                "type": "int"
+              },
+              {
+                "name": "d[].BroadImpressions",
+                "type": "int"
+              }
+            ],
+            "schema": {
+              "data": "RelatedKeywordsData",
+              "result": "RelatedKeywordsResult"
+            }
+          }
+        }
+      },
+      "links": {
+        "file": "links_tools.py",
+        "doc_source": "get_link_counts.md,get_url_links.md",
+        "register_fn": "register_links_tools",
+        "tools": {
+          "get_link_counts": {
+            "endpoint": "GET /GetLinkCounts",
+            "description": "Gets a paged list of the site's pages that have inbound links, with the link Count per page Url and TotalPages.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "page",
+                "type": "int",
+                "required": true,
+                "description": "Zero-based result page."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d.Links[].Count",
+                "type": "int"
+              },
+              {
+                "name": "d.Links[].Url",
+                "type": "str"
+              },
+              {
+                "name": "d.TotalPages",
+                "type": "int"
+              }
+            ],
+            "schema": {
+              "data": "LinkCountsData",
+              "result": "LinkCountsResult"
+            }
+          },
+          "get_url_links": {
+            "endpoint": "GET /GetUrlLinks",
+            "description": "Gets a paged list of inbound links to one URL of the site, with each linking Url and its AnchorText, plus TotalPages.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              },
+              {
+                "name": "link",
+                "type": "str",
+                "required": true,
+                "description": "Page URL to get inbound links for."
+              },
+              {
+                "name": "page",
+                "type": "int",
+                "required": true,
+                "description": "Zero-based result page."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d.Details[].AnchorText",
+                "type": "str"
+              },
+              {
+                "name": "d.Details[].Url",
+                "type": "str"
+              },
+              {
+                "name": "d.TotalPages",
+                "type": "int"
+              }
+            ],
+            "schema": {
+              "data": "UrlLinksData",
+              "result": "UrlLinksResult"
+            }
+          }
+        }
+      },
+      "site_settings": {
+        "file": "site_settings_tools.py",
+        "doc_source": "get_query_parameters.md,get_country_region_settings.md",
+        "register_fn": "register_site_settings_tools",
+        "tools": {
+          "get_query_parameters": {
+            "endpoint": "GET /GetQueryParameters",
+            "description": "Gets the site's URL normalization (query) parameters, returning a list of Parameter, IsEnabled, Source and Date entries.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].Date",
+                "type": "str"
+              },
+              {
+                "name": "d[].IsEnabled",
+                "type": "bool"
+              },
+              {
+                "name": "d[].Parameter",
+                "type": "str"
+              },
+              {
+                "name": "d[].Source",
+                "type": "int"
+              }
+            ],
+            "schema": {
+              "data": "QueryParametersData",
+              "result": "QueryParametersResult"
+            }
+          },
+          "get_country_region_settings": {
+            "endpoint": "GET /GetCountryRegionSettings",
+            "description": "Gets the site's country/region targeting settings, returning a list of Url, Type, TwoLetterIsoCountryCode and Date entries.",
+            "tier": "GET",
+            "params": [
+              {
+                "name": "siteUrl",
+                "type": "str",
+                "required": true,
+                "description": "Site URL, e.g. `http://example.com`."
+              }
+            ],
+            "response_fields": [
+              {
+                "name": "d[].Date",
+                "type": "str"
+              },
+              {
+                "name": "d[].TwoLetterIsoCountryCode",
+                "type": "str"
+              },
+              {
+                "name": "d[].Type",
+                "type": "int"
+              },
+              {
+                "name": "d[].Url",
+                "type": "str"
+              }
+            ],
+            "schema": {
+              "data": "CountryRegionSettingsData",
+              "result": "CountryRegionSettingsResult"
             }
           }
         }

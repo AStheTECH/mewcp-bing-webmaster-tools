@@ -3,7 +3,7 @@
 import logging
 import os
 
-SERVER_VERSION = "v1.0.0"
+SERVER_VERSION = "v1.1.0"
 BREAKING_CHANGES: list[dict] = []
 
 # `webmaster.manage` grants read AND write access. The server's write tools (add/verify/remove

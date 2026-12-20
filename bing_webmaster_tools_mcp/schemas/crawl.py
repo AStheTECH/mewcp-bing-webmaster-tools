@@ -51,3 +51,51 @@ class CrawlIssuesData(BaseModel):
 
 class CrawlIssuesResult(ToolResult):
     data: CrawlIssuesData | None = None
+
+
+class CrawlSettingsData(BaseModel):
+    """CrawlSettings object. Field names are Bing's PascalCase, verbatim."""
+    model_config = ConfigDict(extra="allow")
+
+    AjaxEnabled: bool | None = None
+    CrawlRate: list[int] | None = None   # 24 integers; meaning of positions/values not documented
+
+
+class CrawlSettingsResult(ToolResult):
+    data: CrawlSettingsData | None = None
+
+
+class FetchedUrlEntry(BaseModel):
+    """One FetchedUrl entry. Field names are Bing's PascalCase, verbatim."""
+    model_config = ConfigDict(extra="allow")
+
+    Url: str | None = None           # url input for get_fetched_url_details
+    Date: str | None = None          # .NET JSON date, e.g. "/Date(1316156400000-0700)/"
+    Fetched: bool | None = None
+    Expired: bool | None = None
+
+
+class FetchedUrlsData(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    count: int
+    urls: list[FetchedUrlEntry]
+
+
+class FetchedUrlsResult(ToolResult):
+    data: FetchedUrlsData | None = None
+
+
+class FetchedUrlDetailsData(BaseModel):
+    """FetchedUrlDetails object. Field names are Bing's PascalCase, verbatim."""
+    model_config = ConfigDict(extra="allow")
+
+    Url: str | None = None
+    Date: str | None = None          # .NET JSON date
+    Status: str | None = None
+    Headers: str | None = None       # format not documented by Bing
+    Document: str | None = None      # format not documented by Bing
+
+
+class FetchedUrlDetailsResult(ToolResult):
+    data: FetchedUrlDetailsData | None = None

@@ -1,4 +1,4 @@
-"""Sites group: get_user_sites, add_site, verify_site, remove_site."""
+"""Sites group: get_user_sites, add_site, verify_site, remove_site, get_site_roles, get_site_moves."""
 
 import logging
 
@@ -13,6 +13,12 @@ from ..schemas.sites import (
     AddSiteResult,
     RemoveSiteResult,
     SiteData,
+    SiteMoveEntry,
+    SiteMovesData,
+    SiteMovesResult,
+    SiteRoleEntry,
+    SiteRolesData,
+    SiteRolesResult,
     UserSitesData,
     UserSitesResult,
     VerifySiteData,
@@ -178,3 +184,79 @@ def register_sites_tools(mcp: FastMCP) -> None:
             return _upstream_err(RemoveSiteResult, tlog, status, data, retry_after)
         except Exception as exc:
             return _handle_request_exc(RemoveSiteResult, tlog, exc)
+
+    @mcp.tool(
+        name="get_site_roles",
+        description=(
+            "Gets the users who have access to a site, returning users' email addresses and roles "
+            "(Role: Administrator=0, ReadOnly=1, ReadWrite=2) plus delegation details "
+            "(DelegatorEmail, DelegatedCode, DelegatedCodeOwnerEmail), Site, VerificationSite, "
+            "Expired and Date, a .NET JSON date string."
+        ),
+        annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True),
+    )
+    def get_site_roles(
+        site_url: str = Field(description="Site URL as registered in Bing Webmaster Tools, e.g. 'http://example.com'."),
+        include_all_subdomains: bool = Field(
+            description="Whether to also include roles on all of the site's subdomains."
+        ),
+    ) -> SiteRolesResult:
+        tlog = ToolLogger(logger, "get_site_roles")
+
+        if not site_url or not site_url.strip():
+            return _err(SiteRolesResult, tlog, "VALIDATION_ERROR", "site_url must not be empty", 400)
+
+        try:
+            data, status, retry_after = service.api_request(
+                "GET", "/GetSiteRoles",
+                params={
+                    "siteUrl": site_url,
+                    "includeAllSubdomains": "true" if include_all_subdomains else "false",
+                },
+                timeout=(CONNECT_TIMEOUT, READ_TIMEOUT),
+            )
+            if 200 <= status < 300:
+                items = data or []
+                roles = [SiteRoleEntry(**item) for item in items]
+                tlog.success()
+                return SiteRolesResult(
+                    success=True, statusCode=status,
+                    data=SiteRolesData(count=len(roles), roles=roles),
+                )
+            return _upstream_err(SiteRolesResult, tlog, status, data, retry_after)
+        except Exception as exc:
+            return _handle_request_exc(SiteRolesResult, tlog, exc)
+
+    @mcp.tool(
+        name="get_site_moves",
+        description=(
+            "Gets the site moves recorded for a site. Returns one entry per move with SourceUrl, "
+            "TargetUrl, MoveScope (Domain=0, Host=1, Directory=2), MoveType (Local=0, Global=1) "
+            "and Date, a .NET JSON date string."
+        ),
+        annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True),
+    )
+    def get_site_moves(
+        site_url: str = Field(description="Site URL as registered in Bing Webmaster Tools, e.g. 'http://example.com'."),
+    ) -> SiteMovesResult:
+        tlog = ToolLogger(logger, "get_site_moves")
+
+        if not site_url or not site_url.strip():
+            return _err(SiteMovesResult, tlog, "VALIDATION_ERROR", "site_url must not be empty", 400)
+
+        try:
+            data, status, retry_after = service.api_request(
+                "GET", "/GetSiteMoves", params={"siteUrl": site_url},
+                timeout=(CONNECT_TIMEOUT, READ_TIMEOUT),
+            )
+            if 200 <= status < 300:
+                items = data or []
+                moves = [SiteMoveEntry(**item) for item in items]
+                tlog.success()
+                return SiteMovesResult(
+                    success=True, statusCode=status,
+                    data=SiteMovesData(count=len(moves), moves=moves),
+                )
+            return _upstream_err(SiteMovesResult, tlog, status, data, retry_after)
+        except Exception as exc:
+            return _handle_request_exc(SiteMovesResult, tlog, exc)

@@ -23,10 +23,10 @@ from ._helpers import _err, _handle_request_exc, _upstream_err
 
 logger = logging.getLogger("bing-webmaster-tools-mcp.tools.keywords")
 
-_COUNTRY_DESC = "Country to get keyword data for. Microsoft does not document the format of this value; it is sent as-is."
-_LANGUAGE_DESC = "Language to get keyword data for. Microsoft does not document the format of this value; it is sent as-is."
-_START_DATE_DESC = "Start of the period. Microsoft does not document the date format this parameter accepts; it is sent as-is."
-_END_DATE_DESC = "End of the period. Microsoft does not document the date format this parameter accepts; it is sent as-is."
+_COUNTRY_DESC = "Country to get keyword data for, as a lowercase country code, e.g. `us`."
+_LANGUAGE_DESC = "Language to get keyword data for, as a language-region code, e.g. `en-US`."
+_START_DATE_DESC = "Start of the period, as YYYY-MM-DD, e.g. `2026-11-01`."
+_END_DATE_DESC = "End of the period, as YYYY-MM-DD, e.g. `2026-11-30`."
 
 
 def register_keywords_tools(mcp: FastMCP) -> None:
@@ -74,7 +74,7 @@ def register_keywords_tools(mcp: FastMCP) -> None:
         name="get_keyword_stats",
         description=(
             "Gets historical Bing statistics for one keyword in a country and language. "
-            "Returns one entry per date with Query, Date (a .NET JSON date string), Impressions "
+            "Returns one entry per week with Query, Date (a .NET JSON date string), Impressions "
             "and BroadImpressions; it is not tied to any site."
         ),
         annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True),

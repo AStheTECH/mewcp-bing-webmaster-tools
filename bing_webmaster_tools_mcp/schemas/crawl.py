@@ -100,3 +100,27 @@ class FetchedUrlDetailsData(BaseModel):
 
 class FetchedUrlDetailsResult(ToolResult):
     data: FetchedUrlDetailsData | None = None
+
+
+# ── fetch_url (CREATE, void) ────────────────────────────────────────────────
+
+class FetchUrlData(BaseModel):
+    """Void method — Bing returns `{"d": null}`; no payload fields."""
+    model_config = ConfigDict(extra="allow")
+
+
+class FetchUrlResult(ToolResult):
+    data: FetchUrlData | None = None
+
+
+# ── save_crawl_settings (UPDATE: before + after) ────────────────────────────
+
+class SaveCrawlSettingsData(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    before: CrawlSettingsData | None = None   # GetCrawlSettings just before the save
+    after: CrawlSettingsData | None = None    # GetCrawlSettings after the save; None if that re-read failed
+
+
+class SaveCrawlSettingsResult(ToolResult):
+    data: SaveCrawlSettingsData | None = None

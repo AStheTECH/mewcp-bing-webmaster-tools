@@ -1,7 +1,8 @@
 """Crawl group: get_crawl_stats, get_crawl_issues, get_crawl_settings, get_fetched_urls,
-get_fetched_url_details."""
+get_fetched_url_details, fetch_url, save_crawl_settings."""
 
 import logging
+from typing import Any
 
 from fastmcp import FastMCP
 from mcp.types import ToolAnnotations
@@ -24,10 +25,15 @@ from ..schemas.crawl import (
     FetchedUrlEntry,
     FetchedUrlsData,
     FetchedUrlsResult,
+    FetchUrlResult,
+    SaveCrawlSettingsData,
+    SaveCrawlSettingsResult,
 )
 from ._helpers import _err, _handle_request_exc, _upstream_err
 
 logger = logging.getLogger("bing-webmaster-tools-mcp.tools.crawl")
+
+_CRAWL_SETTINGS_TYPE = "CrawlSettings:#Microsoft.Bing.Webmaster.Api"
 
 
 def register_crawl_tools(mcp: FastMCP) -> None:
@@ -195,3 +201,115 @@ def register_crawl_tools(mcp: FastMCP) -> None:
             return _upstream_err(FetchedUrlDetailsResult, tlog, status, data, retry_after)
         except Exception as exc:
             return _handle_request_exc(FetchedUrlDetailsResult, tlog, exc)
+
+    @mcp.tool(
+        name="fetch_url",
+        description=(
+            "Asks Bing to fetch one URL of a site and returns no data; read the fetch result "
+            "afterwards with `get_fetched_urls` and `get_fetched_url_details`."
+        ),
+        annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True),
+    )
+    def fetch_url(
+        site_url: str = Field(description="Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`."),
+        url: str = Field(description="Full URL on that site for Bing to fetch, e.g. `http://example.com/page`."),
+    ) -> FetchUrlResult:
+        tlog = ToolLogger(logger, "fetch_url")
+
+        if not site_url or not site_url.strip():
+            return _err(FetchUrlResult, tlog, "VALIDATION_ERROR", "site_url must not be empty", 400)
+        if not url or not url.strip():
+            return _err(FetchUrlResult, tlog, "VALIDATION_ERROR", "url must not be empty", 400)
+
+        try:
+            data, status, retry_after = service.api_request(
+                "POST", "/FetchUrl", body={"siteUrl": site_url, "url": url},
+                timeout=(CONNECT_TIMEOUT, READ_TIMEOUT),
+            )
+            if 200 <= status < 300:
+                tlog.success()
+                return FetchUrlResult(success=True, statusCode=status)
+            return _upstream_err(FetchUrlResult, tlog, status, data, retry_after)
+        except Exception as exc:
+            return _handle_request_exc(FetchUrlResult, tlog, exc)
+
+    @mcp.tool(
+        name="save_crawl_settings",
+        description=(
+            "Saves a site's crawl settings (CrawlBoostAvailable, CrawlBoostEnabled and CrawlRate, an "
+            "array of 24 integers whose positions and valid values Bing does not document) and returns "
+            "`before` and `after`, the settings read from `get_crawl_settings` just before and after "
+            "the save (`after` is null if that re-read fails). Bing does not say whether omitted fields "
+            "keep their value, so call `get_crawl_settings` first and send back the whole object with "
+            "only the intended change."
+        ),
+        annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True),
+    )
+    def save_crawl_settings(
+        site_url: str = Field(description="Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`."),
+        crawl_settings: dict[str, Any] = Field(
+            description="CrawlSettings object with `CrawlBoostAvailable` (bool), `CrawlBoostEnabled` (bool) "
+                        "and `CrawlRate` (array of exactly 24 integers; position/value meanings and valid "
+                        "ranges not documented). Take the object returned by `get_crawl_settings`, change "
+                        "only the intended field, and send the whole object back. The "
+                        "`__type` hint `CrawlSettings:#Microsoft.Bing.Webmaster.Api` is added if omitted."
+        ),
+    ) -> SaveCrawlSettingsResult:
+        tlog = ToolLogger(logger, "save_crawl_settings")
+
+        if not site_url or not site_url.strip():
+            return _err(SaveCrawlSettingsResult, tlog, "VALIDATION_ERROR", "site_url must not be empty", 400)
+        if not isinstance(crawl_settings, dict) or not crawl_settings:
+            return _err(SaveCrawlSettingsResult, tlog, "VALIDATION_ERROR",
+                        "crawl_settings must be a non-empty object", 400)
+        if "CrawlRate" in crawl_settings:
+            rate = crawl_settings["CrawlRate"]
+            if (not isinstance(rate, list) or len(rate) != 24
+                    or any(isinstance(v, bool) or not isinstance(v, int) for v in rate)):
+                return _err(SaveCrawlSettingsResult, tlog, "VALIDATION_ERROR",
+                            "crawl_settings.CrawlRate must be a list of 24 integers", 400)
+
+        # Microsoft's sample sends the .NET type hint as the first key.
+        body_settings = (
+            crawl_settings if "__type" in crawl_settings
+            else {"__type": _CRAWL_SETTINGS_TYPE, **crawl_settings}
+        )
+
+        try:
+            # Pre-read: current crawl settings.
+            current, status, retry_after = service.api_request(
+                "GET", "/GetCrawlSettings", params={"siteUrl": site_url},
+                timeout=(CONNECT_TIMEOUT, READ_TIMEOUT),
+            )
+            if not (200 <= status < 300):
+                return _upstream_err(SaveCrawlSettingsResult, tlog, status, current, retry_after)
+            before = CrawlSettingsData(**current) if isinstance(current, dict) else None
+
+            data, status, retry_after = service.api_request(
+                "POST", "/SaveCrawlSettings",
+                body={"siteUrl": site_url, "crawlSettings": body_settings},
+                timeout=(CONNECT_TIMEOUT, READ_TIMEOUT),
+            )
+            if not (200 <= status < 300):
+                return _upstream_err(SaveCrawlSettingsResult, tlog, status, data, retry_after)
+
+            # Post-read: the save already succeeded, so a failed re-read yields after=None, not an error.
+            after = None
+            try:
+                saved, status_after, _ = service.api_request(
+                    "GET", "/GetCrawlSettings", params={"siteUrl": site_url},
+                    timeout=(CONNECT_TIMEOUT, READ_TIMEOUT),
+                )
+                if 200 <= status_after < 300 and isinstance(saved, dict):
+                    after = CrawlSettingsData(**saved)
+            except Exception as exc:
+                logger.warning("save_crawl_settings: post-save GetCrawlSettings failed (%s)",
+                               type(exc).__name__)
+
+            tlog.success()
+            return SaveCrawlSettingsResult(
+                success=True, statusCode=status,
+                data=SaveCrawlSettingsData(before=before, after=after),
+            )
+        except Exception as exc:
+            return _handle_request_exc(SaveCrawlSettingsResult, tlog, exc)

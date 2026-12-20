@@ -42,3 +42,15 @@ class RemoveFeedData(BaseModel):
 
 class RemoveFeedResult(ToolResult):
     data: RemoveFeedData | None = None
+
+
+class FeedDetailsData(BaseModel):
+    """Child feeds of a sitemap index; each entry is the same Bing `Feed` type as get_feeds."""
+    model_config = ConfigDict(extra="allow")
+
+    count: int
+    feeds: list[FeedData]
+
+
+class FeedDetailsResult(ToolResult):
+    data: FeedDetailsData | None = None

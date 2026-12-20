@@ -1,4 +1,4 @@
-"""Feeds group: get_feeds, submit_feed, remove_feed."""
+"""Feeds group: get_feeds, submit_feed, remove_feed, get_feed_details."""
 
 import logging
 
@@ -11,6 +11,8 @@ from ..config import CONNECT_TIMEOUT, READ_TIMEOUT
 from ..logging_utils import ToolLogger
 from ..schemas.feeds import (
     FeedData,
+    FeedDetailsData,
+    FeedDetailsResult,
     GetFeedsData,
     GetFeedsResult,
     RemoveFeedResult,
@@ -125,3 +127,39 @@ def register_feeds_tools(mcp: FastMCP) -> None:
             return _upstream_err(RemoveFeedResult, tlog, status, data, retry_after)
         except Exception as exc:
             return _handle_request_exc(RemoveFeedResult, tlog, exc)
+
+    @mcp.tool(
+        name="get_feed_details",
+        description=(
+            "Lists the child feeds of a sitemap index submitted for a site; feed_url must be a "
+            "sitemap index Url returned by get_feeds. Returns each child feed's Url, Type, Status, "
+            "Compressed, FileSize, UrlCount, LastCrawled and Submitted; dates are .NET JSON dates."
+        ),
+        annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True),
+    )
+    def get_feed_details(
+        site_url: str = Field(description="Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`."),
+        feed_url: str = Field(description="URL of a sitemap index, exactly as returned in get_feeds `Url`, e.g. `http://example.com/sitemap.xml`."),
+    ) -> FeedDetailsResult:
+        tlog = ToolLogger(logger, "get_feed_details")
+
+        if not site_url or not site_url.strip():
+            return _err(FeedDetailsResult, tlog, "VALIDATION_ERROR", "site_url is required", 400)
+        if not feed_url or not feed_url.strip():
+            return _err(FeedDetailsResult, tlog, "VALIDATION_ERROR", "feed_url is required", 400)
+
+        try:
+            data, status, retry_after = service.api_request(
+                "GET", "/GetFeedDetails", params={"siteUrl": site_url, "feedUrl": feed_url},
+                timeout=(CONNECT_TIMEOUT, READ_TIMEOUT),
+            )
+            if 200 <= status < 300:
+                feeds = [FeedData(**item) for item in (data or [])]
+                tlog.success()
+                return FeedDetailsResult(
+                    success=True, statusCode=status,
+                    data=FeedDetailsData(count=len(feeds), feeds=feeds),
+                )
+            return _upstream_err(FeedDetailsResult, tlog, status, data, retry_after)
+        except Exception as exc:
+            return _handle_request_exc(FeedDetailsResult, tlog, exc)

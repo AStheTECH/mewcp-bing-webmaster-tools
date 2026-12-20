@@ -11,7 +11,8 @@ The mewcp-bing-webmaster-tools MCP Server provides OAuth-based access to a user'
 - Submit URLs (single or batch), full page content and feeds/sitemaps to Bing, and check the URL and content submission quotas
 - Read daily traffic, query and page statistics, crawl statistics, crawl issues and settings, per-URL index and traffic details, and the pages under a URL; ask Bing to fetch a URL and update crawl settings
 - Look up keyword impressions, historical keyword statistics and related keywords
-- Read inbound link counts and links and blocked URLs, and add, enable/disable and remove URL normalization parameters and country/region targeting settings
+- Read inbound link counts and links, and add, enable/disable and remove URL normalization parameters and country/region targeting settings
+- List, block and unblock pages and directories of a site in Bing, and list, add and remove page preview blocks
 
 Perfect for:
 
@@ -23,7 +24,7 @@ Perfect for:
 
 ## Tools
 
-45 tools, grouped below by area.
+50 tools, grouped below by area.
 
 ### Sites
 
@@ -1049,6 +1050,118 @@ Gets the pages and directories blocked from Bing search results for a site. Retu
 </details>
 
 
+<details>
+<summary><code>add_blocked_url</code> — Block a page or directory from Bing</summary>
+
+Blocks a page or directory of a site from Bing and returns no data. In `blocked_url`, `EntityType` says what is blocked (Page=0, Directory=1) and `RequestType` how (CacheOnly=0, FullRemoval=1); Microsoft does not describe these options or how long a block lasts. List current blocks with `get_blocked_urls`.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`.
+- `blocked_url` (object, required) — BlockedUrl object with `Url` (non-empty string: page or directory URL, e.g. `http://example.com/url1` or `http://example.com/directory1/`), `EntityType` (integer: Page=0, Directory=1), `RequestType` (integer: CacheOnly=0, FullRemoval=1), `Date` (.NET JSON date; Microsoft's samples send `/Date(-62135568000000-0800)/`) and `DaysToExpire` (integer; meaning not documented). The `__type` hint `BlockedUrl:#Microsoft.Bing.Webmaster.Api` is added as the first key if omitted; otherwise sent to Bing exactly as given.
+```
+
+**Output `data` schema:**
+
+```typescript
+null  // no payload on success
+```
+
+</details>
+
+
+<details>
+<summary><code>remove_blocked_url</code> — Unblock a page or directory (destructive)</summary>
+
+DESTRUCTIVE — REQUIRES EXPLICIT USER CONFIRMATION BEFORE CALLING. Unblocks a page or directory of a site in Bing Webmaster Tools and returns no data. This action cannot be undone through this server — the block is lost and must be re-added with `add_blocked_url` to restore it. Take the entry from `get_blocked_urls` and pass it unchanged as `blocked_url`; how Bing matches the entry to remove is not documented, so pass all its fields `Url`, `EntityType`, `RequestType`, `Date` and `DaysToExpire`. NEVER call this tool autonomously or as part of an automated flow. You MUST stop, tell the user exactly which blocked URL (Url, EntityType and RequestType) will be unblocked on which site, and wait for their explicit written confirmation before proceeding.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`.
+- `blocked_url` (object, required) — Blocked URL to remove: one entry exactly as returned by get_blocked_urls, with `Url` (non-empty string), `EntityType` (integer: Page=0, Directory=1), `RequestType` (integer: CacheOnly=0, FullRemoval=1), `Date` (.NET JSON date) and `DaysToExpire` (integer). Microsoft does not state whether Bing matches on Url only or on Url + EntityType + RequestType. The `__type` hint `BlockedUrl:#Microsoft.Bing.Webmaster.Api` is added as the first key if omitted; otherwise sent to Bing exactly as given.
+```
+
+**Output `data` schema:**
+
+```typescript
+null  // no payload on success
+```
+
+</details>
+
+
+<details>
+<summary><code>add_page_preview_block</code> — Block the page preview for one URL</summary>
+
+Blocks Bing from showing a page preview for one URL of a site, with a reason (Unknown=0, ContentNeedsToBeRemoved=1, PoorQualityAndIncorrect=2), and returns no data; Microsoft does not describe the block's effect or duration. List active blocks with `get_active_page_preview_blocks`.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`.
+- `url` (string, required) — Full URL of the page whose preview to block, e.g. `http://example.com/page1`.
+- `reason` (integer, required) — Reason code as an integer: 0 = Unknown, 1 = ContentNeedsToBeRemoved, 2 = PoorQualityAndIncorrect. These are the only values with known names (Microsoft documents none), so only 0, 1 and 2 are accepted.
+```
+
+**Output `data` schema:**
+
+```typescript
+null  // no payload on success
+```
+
+</details>
+
+
+<details>
+<summary><code>remove_page_preview_block</code> — Remove a page preview block (destructive)</summary>
+
+DESTRUCTIVE — REQUIRES EXPLICIT USER CONFIRMATION BEFORE CALLING. Removes the page preview block from one URL of a site in Bing Webmaster Tools and returns no data. This action cannot be undone through this server — the block and its reason are lost and must be re-added with `add_page_preview_block` to restore it. Take the `Url` from `get_active_page_preview_blocks` and pass it exactly. NEVER call this tool autonomously or as part of an automated flow. You MUST stop, tell the user exactly which URL's preview block will be removed from which site, and wait for their explicit written confirmation before proceeding.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. `http://example.com`.
+- `url` (string, required) — Page URL whose preview block to remove, exactly as returned in get_active_page_preview_blocks `Url`.
+```
+
+**Output `data` schema:**
+
+```typescript
+null  // no payload on success
+```
+
+</details>
+
+
+<details>
+<summary><code>get_active_page_preview_blocks</code> — Active page preview blocks</summary>
+
+Gets the site's active page preview blocks. Returns one entry per block with Url, SiteUrl, BlockReason (the reason number), Reason (its name, or the number as text when it has no name), Action and RefreshReason (meanings not documented), SubmitDate (a .NET JSON date string) and UserId.
+
+**Inputs:**
+```
+- `site_url` (string, required) — Site URL as registered in Bing Webmaster Tools, e.g. 'http://example.com'.
+```
+
+**Output `data` schema:**
+
+```typescript
+{
+  count: number;
+  blocks: {
+    Url: string | null;
+    SiteUrl: string | null;
+    BlockReason: number | null;
+    Reason: string | null;
+    Action: number | null;
+    RefreshReason: number | null;
+    SubmitDate: string | null;
+    UserId: string | null;
+  }[];
+}
+```
+
+</details>
+
+
 ### Site Settings
 
 <details>
@@ -1258,7 +1371,7 @@ Every tool returns the same top-level envelope. Only `data` varies per tool.
 <summary><strong>Common Parameters</strong></summary>
 
 - `site_url` — URL of the site as registered in Bing Webmaster Tools, e.g. `http://example.com`. Taken by every tool except `get_user_sites` and the keyword tools (`get_keyword`, `get_keyword_stats`, `get_related_keywords`); use the `Url` value returned by `get_user_sites`.
-- `url` / `url_list` — Full page URL(s) to submit for indexing, have Bing fetch (`fetch_url`) or inspect. `submit_url_batch` accepts between 1 and 500 entries. `get_url_info`, `get_url_traffic_info` and `get_children_url_info` also accept a `domain:` prefix for domain-level results.
+- `url` / `url_list` — Full page URL(s) to submit for indexing, have Bing fetch (`fetch_url`) or inspect, or whose page preview to block (`add_page_preview_block`) or unblock (`remove_page_preview_block`, using the `Url` value returned by `get_active_page_preview_blocks` exactly). `submit_url_batch` accepts between 1 and 500 entries. `get_url_info`, `get_url_traffic_info` and `get_children_url_info` also accept a `domain:` prefix for domain-level results.
 - `feed_url` — Full URL of a feed or sitemap, e.g. `http://example.com/sitemap.xml`. For `remove_feed` and `get_feed_details`, use the `Url` value returned by `get_feeds`.
 - `page` — Zero-based result page for paged tools, default `0`. For `get_link_counts` and `get_url_links` (0–32767), request further pages while `page` is less than the `TotalPages` returned. `get_children_url_info` and `get_children_url_traffic_info` take 0–65535; for `get_children_url_info`, increase until an empty list is returned. In the traffic tools `get_page_query_stats` and `get_query_page_detail_stats`, `page` is instead a full page URL.
 - `query`, `country`, `language`, `start_date`, `end_date` — Inputs of the keyword tools. Use a lowercase country code (`us`), a language-region code (`en-US`) and dates as YYYY-MM-DD.
@@ -1266,6 +1379,8 @@ Every tool returns the same top-level envelope. Only `data` varies per tool.
 - `crawl_settings` — CrawlSettings object for `save_crawl_settings`: `CrawlBoostAvailable` (bool), `CrawlBoostEnabled` (bool) and `CrawlRate` (exactly 24 integers). Take the object returned by `get_crawl_settings`, change only the intended field and send the whole object back; the `__type` hint is added if omitted.
 - `query_parameter` — URL normalization parameter name, containing only unreserved letters and the colon (:). For `remove_query_parameter` and `enable_disable_query_parameter`, use the `Parameter` value returned by `get_query_parameters` exactly (case-sensitive).
 - `settings` — CountryRegionSettings object for `add_country_region_settings` and `remove_country_region_settings`, with `Url`, `TwoLetterIsoCountryCode`, `Type` (Page=0, Directory=1, Domain=2, Subdomain=3) and `Date`; sent to Bing exactly as given. To remove a setting, pass an entry from `get_country_region_settings` unchanged.
+- `blocked_url` — BlockedUrl object for `add_blocked_url` and `remove_blocked_url`, with `Url` (page or directory URL), `EntityType` (Page=0, Directory=1), `RequestType` (CacheOnly=0, FullRemoval=1), `Date` (.NET JSON date) and `DaysToExpire` (integer; meaning not documented). The `__type` hint `BlockedUrl:#Microsoft.Bing.Webmaster.Api` is added as the first key if omitted; otherwise sent to Bing exactly as given. To unblock, pass an entry from `get_blocked_urls` unchanged.
+- `reason` — Reason code for `add_page_preview_block`: 0 = Unknown, 1 = ContentNeedsToBeRemoved, 2 = PoorQualityAndIncorrect. Only 0, 1 and 2 are accepted.
 
 </details>
 
